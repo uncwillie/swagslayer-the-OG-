@@ -33,7 +33,7 @@ async function generateWithGemini(request: any, maxRetries = 3) {
   for (let i = 0; i < maxRetries; i++) {
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.6-flash",
         ...request,
       });
       if (!response) {
@@ -442,7 +442,7 @@ async function startServer() {
   // Chat API
   app.post("/api/gemini/chat", async (req, res) => {
     try {
-      const { message, countryCode = "NG", image, mimeType } = req.body;
+      const { message, countryCode = "NG", image, mimeType, wardrobeContext, weatherContext, preferenceContext } = req.body;
       const slangConfig = getCountrySlangConfig(countryCode);
 
       if (!process.env.GEMINI_API_KEY) {
@@ -456,6 +456,10 @@ Your personality is stylish, enthusiastic, honest, and culturally in tune.
 
 CRITICAL INSTRUCTION - COUNTRY SLANG & DIALECT (${countryCode}):
 ${slangConfig.prompt}
+
+${wardrobeContext ? `The user's current wardrobe items: ${JSON.stringify(wardrobeContext)}. You can suggest outfits combining these items.` : ''}
+${weatherContext ? `Current Weather context: ${JSON.stringify(weatherContext)}.` : ''}
+${preferenceContext ? `User preferences: ${JSON.stringify(preferenceContext)}.` : ''}
 
 You must naturally weave the chosen country's slang, idioms, tone, and street fashion expressions into your response.
 
@@ -632,11 +636,20 @@ Return a JSON array of outfits. Format: [{"name":"Name","item_ids":["id1","id2"]
       }
 
       if (functionName === "generate-outfit") {
-        const { vibe, event, customDescription, city = "Lagos", countryCode = "NG" } = body;
+        const { vibe, event, customDescription, city = "Lagos", countryCode = "NG", wardrobeItems = [], realWeather } = body;
         const slangConfig = getCountrySlangConfig(countryCode);
+        
+        let weatherContext = `Weather in ${city} is partly cloudy, 26C.`;
+        let mockWeather = { temp: 26, description: "Partly Cloudy", humidity: 65, feels_like: 28, city };
+        
+        if (realWeather) {
+          weatherContext = `Weather in ${city} is currently ${realWeather.temp}°C (${realWeather.description}), feels like ${realWeather.feels_like}°C.`;
+          mockWeather = { temp: realWeather.temp, description: realWeather.description, humidity: 60, feels_like: realWeather.feels_like, city };
+        }
+        
         const mock = {
           canFulfill: true,
-          weather: { temp: 26, description: "Partly Cloudy", humidity: 65, feels_like: 28, city },
+          weather: mockWeather,
           outfits: [
             {
               name: `${vibe || "Fresh"} ${event || "Vibe"} Fit`,
@@ -644,6 +657,8 @@ Return a JSON array of outfits. Format: [{"name":"Name","item_ids":["id1","id2"]
               tips: "Roll the cuffs slightly and pair with minimal silver accessories to elevate the look.",
               weather_note: "Lightweight layering keeps you comfortable in mild weather.",
               vibe_score: 95,
+              image_url: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80",
+              is_placeholder: wardrobeItems.length === 0
             }
           ],
           internet_outfit: {
@@ -664,13 +679,26 @@ Return a JSON array of outfits. Format: [{"name":"Name","item_ids":["id1","id2"]
         const prompt = `You are an expert streetwear stylist for SwagSlayer.
 CRITICAL INSTRUCTION - COUNTRY SLANG & DIALECT (${countryCode}):
 ${slangConfig.prompt}
-Generate an outfit recommendation based on: Vibe: "${vibe}", Event: "${event}", Description: "${customDescription}". Weather in ${city} is partly cloudy, 26C.
+
+User's wardrobe items: ${JSON.stringify(wardrobeItems)}
+Instruction: If the user's wardrobe has items, generate an outfit ONLY using their wardrobe items and set "is_placeholder": false. 
+If their wardrobe is empty, generate a cool placeholder outfit and set "is_placeholder": true. 
+
+Generate an outfit recommendation based on: Vibe: "${vibe}", Event: "${event}", Description: "${customDescription}". ${weatherContext}
 Provide JSON exactly like this:
 {
   "canFulfill": true,
-  "weather": { "temp": 26, "description": "Partly Cloudy", "humidity": 65, "feels_like": 28, "city": "${city}" },
+  "weather": ${JSON.stringify(mockWeather)},
   "outfits": [
-    { "name": "Outfit Name", "items": ["Item 1", "Item 2"], "tips": "Styling tip in slang", "weather_note": "Weather tip in slang", "vibe_score": 95 }
+    { 
+      "name": "Outfit Name", 
+      "items": ["Item 1", "Item 2"], 
+      "tips": "Styling tip in slang", 
+      "weather_note": "Weather tip in slang", 
+      "vibe_score": 95, 
+      "image_url": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80",
+      "is_placeholder": ${wardrobeItems.length === 0}
+    }
   ],
   "internet_outfit": {
     "outfit_name": "Name", "description": "Desc in slang", "styling_tips": "Tips",
@@ -695,41 +723,91 @@ Provide JSON exactly like this:
         return res.json(await invokeGeminiJSON(prompt, mock));
       }
 
-      if (functionName === "trend-analysis" || functionName === "trend-news") {
-        const { style, city, countryCode = "NG" } = body;
+      if (functionName === "trend-analysis") {
+        const { style, city, countryCode = "NG", imageData } = body;
         const slangConfig = getCountrySlangConfig(countryCode);
         const mock = {
-          summary: `Current ${style || "Streetwear"} fashion landscape in ${city || "Global Hubs"} showcases heavy utility aesthetics, relaxed tailoring, and retro-futuristic footwear.`,
-          outfitMatchScore: 89,
-          trends: [
-            { name: "Relaxed Utility Cargoes", percentage: 88, description: "Structured pockets with drapey technical fabrics." },
+          alignment: [
+            { name: "Silhouette", score: 92, feedback: "Relaxed, proportioned, and right on trend." },
+            { name: "Color palette", score: 48, feedback: "Neutral base works—try adding a subtle accent." },
+            { name: "Texture mix", score: 78, feedback: "Great balance of structure and depth." }
           ],
-          topColors: ["#1F2937", "#4B5563", "#06B6D4", "#EC4899"],
-          priceRange: "$$ - Moderate / Accessible Luxury",
-          whereToShop: ["Urban Outfitters", "SSENSE", "Zara Man", "Local Thrift & Boutiques"],
-          outfitAnalysis: {
-            whatsTrending: ["Relaxed tailoring", "Monochrome layering", "Chunky soles"],
-            whatsMissing: ["Layered chain jewelry", "Textured outerwear"],
-            verdict: "High-tier street presence with standout color balance.",
-          },
+          trendingNow: [
+            { name: "Oversized outerwear", imageKeyword: "oversized streetwear jacket" },
+            { name: "Wide-leg silhouettes", imageKeyword: "wide leg baggy trousers" },
+            { name: "Retro sneakers", imageKeyword: "chunky retro sneakers" },
+            { name: "Techwear accessories", imageKeyword: "techwear crossbody bag" }
+          ],
+          styleVibe: [
+            "Your style leans confident and timeless.",
+            "You value comfort, fit, and real-world wear.",
+            "Stay true to your lane—refine, don't follow."
+          ]
         };
         const prompt = `You are a streetwear trend analyst.
 CRITICAL INSTRUCTION - COUNTRY SLANG & DIALECT (${countryCode}):
 ${slangConfig.prompt}
-Analyze the latest ${style || "streetwear"} trends in ${city || "Global Hubs"}.
+Analyze the latest ${style || "everyday streetwear"} trends in ${city || "Global Hubs"}.
+${imageData ? 'The user uploaded an outfit image. Evaluate their alignment with these trends.' : 'The user did not upload an outfit. Base the alignment metrics on a generic strong modern streetwear outfit.'}
 Provide JSON exactly like this:
 {
-  "summary": "Summary in slang",
-  "outfitMatchScore": 89,
-  "trends": [{ "name": "Trend", "percentage": 88, "description": "Desc in slang" }],
-  "topColors": ["#HEX1", "#HEX2", "#HEX3", "#HEX4"],
-  "priceRange": "$$ - $$$",
-  "whereToShop": ["Store 1", "Store 2"],
-  "outfitAnalysis": {
-    "whatsTrending": ["Trend 1"],
-    "whatsMissing": ["Missing 1"],
-    "verdict": "Verdict in slang"
-  }
+  "alignment": [
+    { "name": "Silhouette", "score": 92, "feedback": "Feedback in slang" },
+    { "name": "Color palette", "score": 48, "feedback": "Feedback in slang" },
+    { "name": "Texture mix", "score": 78, "feedback": "Feedback in slang" }
+  ],
+  "trendingNow": [
+    { "name": "Trend name 1", "imageKeyword": "search keyword for image 1" },
+    { "name": "Trend name 2", "imageKeyword": "search keyword for image 2" },
+    { "name": "Trend name 3", "imageKeyword": "search keyword for image 3" },
+    { "name": "Trend name 4", "imageKeyword": "search keyword for image 4" }
+  ],
+  "styleVibe": [
+    "Insight 1 about their personal style in slang",
+    "Insight 2 about their style in slang",
+    "Insight 3 about their style in slang"
+  ]
+}`;
+        return res.json(await invokeGeminiJSON(prompt, mock));
+      }
+
+      if (functionName === "trend-news") {
+        const { city = "Lagos", countryCode = "NG", slangMode = true } = body;
+        const slangConfig = getCountrySlangConfig(countryCode);
+        const mock = {
+          trends: [
+            {
+              name: "Relaxed Utility Cargoes",
+              trendScore: 94,
+              description: "Technical lightweight ripstop with clean drape.",
+              imageUrl: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=400&q=80",
+              whereToShop: [{ name: "SSENSE", link: "https://ssense.com", price: "$120" }]
+            },
+            {
+              name: "Chunky Retro Runners",
+              trendScore: 91,
+              description: "Silver mesh layered runners dominating street rotation.",
+              imageUrl: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80",
+              whereToShop: [{ name: "Kith", link: "https://kith.com", price: "$140" }]
+            }
+          ],
+          brandNews: [
+            {
+              brand: "Stüssy",
+              headline: "Spring Season Capsule Revealed",
+              slangSummary: "Clean cuts and muted workwear jackets for the season.",
+              cleanSummary: "Stüssy drops its anticipated seasonal outerwear line.",
+              type: "drop"
+            }
+          ]
+        };
+        const prompt = `You are a fashion journalist and trend researcher.
+CRITICAL INSTRUCTION - COUNTRY SLANG & DIALECT (${countryCode}):
+${slangConfig.prompt}
+Provide trend news for ${city}. Return JSON matching:
+{
+  "trends": [{ "name": "...", "trendScore": 92, "description": "...", "imageUrl": "...", "whereToShop": [{"name": "...", "link": "...", "price": "..."}] }],
+  "brandNews": [{ "brand": "...", "headline": "...", "slangSummary": "...", "cleanSummary": "...", "type": "drop" }]
 }`;
         return res.json(await invokeGeminiJSON(prompt, mock));
       }
@@ -783,7 +861,7 @@ Provide JSON exactly like this:
 
   const port = process.env.PORT || 3000;
 
-  server.listen(port, () => {
+  server.listen(port as number, "0.0.0.0", () => {
     console.log(`Server running on http://0.0.0.0:${port}/`);
   });
 }

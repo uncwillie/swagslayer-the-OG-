@@ -1,7 +1,9 @@
 {
   "name": "SwagSlayer",
   "description": "Elevate your style with AI outfit generation, wardrobe management, and fashion trend analysis.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": [
+    "geolocation"
+  ],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]

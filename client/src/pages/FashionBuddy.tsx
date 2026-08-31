@@ -1,24 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
 import {
-  Send,
-  Sparkles,
-  User,
-  Bot,
-  Image as ImageIcon,
-  Mic,
-  MicOff,
-  Volume2,
-  VolumeX,
-  X,
-  Camera,
-  Trash2,
-  Globe,
-  Radio,
-  Zap,
+  Send, Sparkles, User, Image as ImageIcon, Mic, MicOff,
+  Volume2, VolumeX, X, Camera, Calendar, ChevronDown, ArrowRight,
+  Shirt, Palette, Settings2, Bot
 } from "lucide-react";
 import CountrySelector from "@/components/CountrySelector";
 import { CountryCode, getCountryConfig } from "@/lib/countrySlang";
@@ -85,36 +73,15 @@ const COUNTRY_STARTERS: Record<string, string[]> = {
 
 const getCountryWelcomeMessage = (code: CountryCode): string => {
   switch (code) {
-    case "NG":
-      return "👑 How far! I be your AI Fashion Buddy. Send me your fit, snap a picture, or ask any styling question — we go make sure you pepper dem everywhere you step! No cap!";
-    case "GH":
-      return "👑 Chale wagwan! I be your Fashion Buddy. Send your fit photo or ask me anything — we go make your style dey sweet paaa and shock dem!";
-    case "KE":
-      return "👑 Niaje! Niko hapa to get your luku on point. Drop a photo or ask for any sherehe fit — luku itakuwa deadly sana!";
-    case "ZA":
-      return "👑 Howzit bru! I'm your AI Fashion Buddy. Drop your fit or voice note — let's put together a proper lekker street look for the jol!";
-    case "UK":
-      return "👑 Wagwan mate! I'm your AI Fashion Buddy. Drop your garmz, snap a pic, or ask for styling tips — we'll make sure your fit is bare peng and certified class innit!";
-    case "US":
-      return "👑 What's good! I'm your AI Fashion Buddy. Upload your fit, speak your question, or tap a prompt — let's make sure you ate and left no crumbs with this drip fr fr!";
-    case "JM":
-      return "👑 Wah gwaan! Fashion Buddy in di building. Show mi di fit or drop a question — we a go make sure yuh style criss and pon point yuh zeet!";
-    case "FR":
-      return "👑 Salut ! Je suis ton Fashion Buddy IA. Partage une photo ou pose-moi une question — on va te préparer une dégaine de ouf trop stylée !";
-    case "ES":
-      return "👑 ¡Qué pasa tío/tía! Soy tu Fashion Buddy de confianza. Sube tu look o pregúntame lo que quieras — ¡vamos a dejarte un estilazo brutal que mola mucho!";
-    case "DE":
-      return "👑 Moin Digga! Dein persönlicher AI Fashion Buddy ist am Start. Zeig dein Outfit oder frag nach Tipps — wir machen deinen Look voll fresh und mega geil!";
-    case "JP":
-      return "👑 やあ！AI Fashion Buddyです。コーデの写真やスタイリングの相談など何でも聞いてね！まじでイケてる神コーデを作ろう！✨";
-    case "KR":
-      return "👑 안녕하세요! AI 패션 버디입니다. 코디 사진을 올리거나 질문해 보세요 — 꾸안꾸 감성으로 완전 힙하고 쩌는 스타일을 완성해 드릴게요!";
-    default:
-      return "👑 Welcome! I'm your AI Fashion Buddy. Upload an outfit picture, speak with voice, or type your questions to get tailored style advice and elevate your drip!";
+    case "NG": return "👑 How far! I be your AI Fashion Buddy. Send me your fit, snap a picture, or ask any styling question — we go make sure you pepper dem everywhere you step! No cap!";
+    case "US": return "👑 What's good! I'm your AI Fashion Buddy. Upload your fit, speak your question, or tap a prompt — let's make sure you ate and left no crumbs with this drip fr fr!";
+    case "UK": return "👑 Wagwan mate! I'm your AI Fashion Buddy. Drop your garmz, snap a pic, or ask for styling tips — we'll make sure your fit is bare peng and certified class innit!";
+    case "ZA": return "👑 Howzit bru! I'm your AI Fashion Buddy. Drop your fit or voice note — let's put together a proper lekker street look for the jol!";
+    default: return "👑 Welcome! I'm your AI Fashion Buddy. Upload an outfit picture, speak with voice, or type your questions to get tailored style advice and elevate your drip!";
   }
 };
 
-const FashionBuddy = () => {
+export default function FashionBuddy() {
   const [countryCode, setCountryCode] = useState<CountryCode>("NG");
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -122,7 +89,7 @@ const FashionBuddy = () => {
       role: "assistant",
       content: getCountryWelcomeMessage("NG"),
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    },
+    }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -130,98 +97,119 @@ const FashionBuddy = () => {
   const [isListening, setIsListening] = useState(false);
   const [isSpeakingId, setIsSpeakingId] = useState<string | null>(null);
   const [autoSpeak, setAutoSpeak] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const recognitionRef = useRef<any>(null);
-  const { toast } = useToast();
-
-  const countryConfig = getCountryConfig(countryCode);
+  const [weather, setWeather] = useState({ temp: 16, description: "Light rain", feels_like: 15 });
+  const [occasion, setOccasion] = useState("Everyday");
+  const [wardrobeItems, setWardrobeItems] = useState<any[]>([]);
   const starters = COUNTRY_STARTERS[countryCode] || COUNTRY_STARTERS.INTL;
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
-
-  // Update initial message when country changes if only welcome message exists
+  // Update welcome message if country changes and no other messages exist
   useEffect(() => {
     setMessages((prev) => {
       if (prev.length === 1 && prev[0].id === "welcome") {
-        return [
-          {
-            id: "welcome",
-            role: "assistant",
-            content: getCountryWelcomeMessage(countryCode),
-            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          },
-        ];
+        return [{
+          id: "welcome",
+          role: "assistant",
+          content: getCountryWelcomeMessage(countryCode),
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        }];
       }
       return prev;
     });
   }, [countryCode]);
+  
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const countryConfig = getCountryConfig(countryCode);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
+
+  // Fetch Wardrobe Items
+  useEffect(() => {
+    const fetchWardrobe = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("wardrobe_items")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (data) setWardrobeItems(data);
+    };
+    fetchWardrobe();
+  }, []);
+
+  // Real weather fetcher
+  const fetchRealWeather = async (): Promise<any> => {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          try {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,apparent_temperature`);
+            const data = await res.json();
+            const wmoCodeMap: Record<number, string> = {
+              0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+              45: "Fog", 48: "Depositing rime fog", 51: "Light drizzle", 53: "Moderate drizzle", 
+              55: "Dense drizzle", 61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain",
+              71: "Slight snow", 73: "Moderate snow", 75: "Heavy snow", 95: "Thunderstorm"
+            };
+            resolve({
+              temp: Math.round(data.current.temperature_2m),
+              feels_like: Math.round(data.current.apparent_temperature),
+              description: wmoCodeMap[data.current.weather_code] || "Clear"
+            });
+          } catch (e) { resolve(null); }
+        },
+        () => resolve(null)
+      );
+    });
+  };
+
+  useEffect(() => {
+    fetchRealWeather().then(w => {
+      if (w) setWeather(w);
+    });
+  }, []);
 
   // Speech Recognition Setup
   useEffect(() => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
       recognition.lang = "en-US";
-
       recognition.onresult = (event: any) => {
         const transcript = Array.from(event.results)
           .map((result: any) => result[0].transcript)
           .join("");
         setInput(transcript);
       };
-
       recognition.onerror = (event: any) => {
-        console.warn("Speech recognition error:", event.error);
         setIsListening(false);
-        if (event.error !== "no-speech") {
-          toast({
-            title: "Microphone note",
-            description: "Speech recognition error or permission needed.",
-            variant: "destructive",
-          });
-        }
       };
-
       recognition.onend = () => {
         setIsListening(false);
       };
-
       recognitionRef.current = recognition;
     }
-
     return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-      }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      if (recognitionRef.current) recognitionRef.current.abort();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     };
-  }, [toast]);
+  }, []);
 
   const toggleListening = () => {
     if (!recognitionRef.current) {
-      toast({
-        title: "Voice input not supported",
-        description: "Your browser does not support Web Speech Recognition. You can type your question!",
-        variant: "destructive",
-      });
+      toast({ title: "Not supported", description: "Your browser does not support Web Speech.", variant: "destructive" });
       return;
     }
-
     if (isListening) {
       recognitionRef.current.stop();
       setIsListening(false);
@@ -229,51 +217,24 @@ const FashionBuddy = () => {
       try {
         recognitionRef.current.start();
         setIsListening(true);
-        toast({
-          title: "Listening...",
-          description: "Speak your fashion query now.",
-        });
       } catch (err) {
-        console.error("Speech recognition start error:", err);
         setIsListening(false);
       }
     }
   };
 
   const handleSpeak = (text: string, messageId: string) => {
-    if (!("speechSynthesis" in window)) {
-      toast({
-        title: "Text-to-speech not supported",
-        description: "Your browser does not support speech synthesis.",
-        variant: "destructive",
-      });
-      return;
-    }
-
+    if (!("speechSynthesis" in window)) return;
     if (isSpeakingId === messageId) {
       window.speechSynthesis.cancel();
       setIsSpeakingId(null);
       return;
     }
-
     window.speechSynthesis.cancel();
-
-    // Clean text of markdown and emoji for cleaner speech
-    const cleanText = text
-      .trim();
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const utterance = new SpeechSynthesisUtterance(text.trim());
     utterance.rate = 1.05;
-    utterance.pitch = 1.0;
-
-    utterance.onend = () => {
-      setIsSpeakingId(null);
-    };
-
-    utterance.onerror = () => {
-      setIsSpeakingId(null);
-    };
-
+    utterance.onend = () => setIsSpeakingId(null);
+    utterance.onerror = () => setIsSpeakingId(null);
     setIsSpeakingId(messageId);
     window.speechSynthesis.speak(utterance);
   };
@@ -282,17 +243,6 @@ const FashionBuddy = () => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      toast({ title: "Invalid file", description: "Please choose an image (PNG, JPG, WebP).", variant: "destructive" });
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "File too large", description: "Max image size is 10MB.", variant: "destructive" });
-      return;
-    }
-
     const reader = new FileReader();
     reader.onload = () => {
       setSelectedImage({
@@ -300,7 +250,7 @@ const FashionBuddy = () => {
         mimeType: file.type,
         name: file.name,
       });
-      toast({ title: "Image attached!", description: "Ask Fashion Buddy for feedback on your fit." });
+      toast({ title: "Image attached!" });
     };
     reader.readAsDataURL(file);
   };
@@ -313,11 +263,11 @@ const FashionBuddy = () => {
     const userMessage: Message = {
       id: userMsgId,
       role: "user",
-      content: textToSend || (selectedImage ? "Check out this outfit and give me your verdict!" : ""),
+      content: textToSend || (selectedImage ? "Check out this outfit!" : ""),
       image: selectedImage?.data,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
-
+    
     const imagePayload = selectedImage ? { image: selectedImage.data, mimeType: selectedImage.mimeType } : {};
 
     setMessages((prev) => [...prev, userMessage]);
@@ -333,24 +283,27 @@ const FashionBuddy = () => {
     try {
       const response = await fetch("/api/gemini/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: textToSend || "Inspect this outfit image and give detailed streetwear style advice in my selected country's slang!",
           countryCode,
+          wardrobeContext: wardrobeItems,
+          weatherContext: weather,
+          preferenceContext: {
+            style: "Streetwear, Minimal",
+            colors: "Neutrals, Black, White",
+            occasion: occasion,
+            fit: "Relaxed, Oversized"
+          },
           ...imagePayload,
         }),
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to get response");
-      }
-
+      
+      if (!response.ok) throw new Error("Failed to get response");
+      
       const data = await response.json();
       const assistantText = data.text || "Looking fresh and stylish!";
       const assistantMsgId = `bot_${Date.now()}`;
-
       const assistantMessage: Message = {
         id: assistantMsgId,
         role: "assistant",
@@ -359,19 +312,14 @@ const FashionBuddy = () => {
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
-
-      if (autoSpeak) {
-        handleSpeak(assistantText, assistantMsgId);
-      }
+      if (autoSpeak) handleSpeak(assistantText, assistantMsgId);
     } catch (error) {
-      console.error(error);
-      const fallbackText = getCountryWelcomeMessage(countryCode);
       setMessages((prev) => [
         ...prev,
         {
           id: `bot_err_${Date.now()}`,
           role: "assistant",
-          content: `${fallbackText}\n\n(Tip: Keep your silhouette balanced with clean proportions and confident footwear!)`,
+          content: "Sorry, I couldn't process that right now. Keep your style clean!",
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
@@ -380,404 +328,316 @@ const FashionBuddy = () => {
     }
   };
 
-  const clearChat = () => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setIsSpeakingId(null);
-    setMessages([
-      {
-        id: "welcome",
-        role: "assistant",
-        content: getCountryWelcomeMessage(countryCode),
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      },
-    ]);
-  };
-
   return (
-    <div className="min-h-screen bg-black text-white pt-20 pb-12 px-4 sm:px-6">
-      <div className="max-w-4xl mx-auto">
-        {/* Header Bar with Title and Country / Voice Settings */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+    <div className="min-h-screen bg-[#061114] text-[#dce8e1] p-4 lg:p-8 font-sans">
+      <div className="max-w-[1400px] mx-auto">
+        
+        {/* Header */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between mb-8 gap-6">
           <div>
-            <div className="flex items-center gap-2.5 mb-1">
-              <div className="p-2 rounded-xl bg-gradient-to-tr from-neon-pink/20 to-neon-purple/20 border border-neon-pink/30 shadow-[0_0_15px_rgba(255,0,128,0.2)]">
-                <Sparkles className="h-5 w-5 text-neon-pink" />
+            <h1 className="text-4xl lg:text-5xl font-serif text-white mb-2" style={{ fontFamily: "'Instrument Serif', serif" }}>
+              Fashion Buddy
+            </h1>
+            <p className="text-[#91a3a3] text-sm md:text-base">Ask quick, personalized style questions.</p>
+          </div>
+          
+          <div className="flex flex-wrap items-center gap-3 xl:gap-4">
+            {/* Dialect Selector */}
+            <div className="flex items-center gap-2 bg-[#0a1518] border border-[#29484b] rounded-xl px-4 py-2">
+              <CountrySelector value={countryCode} onChange={setCountryCode} className="h-8 text-xs w-[130px] bg-transparent border-0 text-[#dce8e1] focus:ring-0" />
+            </div>
+            
+            {/* Weather */}
+            <div className="flex items-center gap-3 bg-[#0a1518] border border-[#29484b] rounded-xl py-2 px-4 h-12">
+              <svg className="w-5 h-5 text-[#86e6d8]" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 20.5h14.5a4.5 4.5 0 0 0 .4-9 6.4 6.4 0 0 0-12.1-1.2A4.8 4.8 0 0 0 8 20.5Z"/><path d="m11 24-1 2M17 24l-1 2M23 24l-1 2"/></svg>
+              <div className="text-xs">
+                <div className="text-[#dce8e1] font-medium">{weather.temp}°C · {weather.description}</div>
+                <div className="text-[#91a3a3] mt-0.5">Feels like {weather.feels_like}°C</div>
               </div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-neon-pink via-neon-purple to-neon-cyan">
-                Fashion Buddy
-              </h1>
             </div>
-            <p className="text-white/60 text-xs sm:text-sm">
-              Your AI Stylist & Drip Advisor with local dialect & multimodal vision
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Country Selector for Slang */}
-            <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15">
-              <Globe className="h-4 w-4 text-neon-cyan" />
-              <span className="text-xs uppercase tracking-wider text-white/70 font-semibold">Dialect:</span>
-              <CountrySelector value={countryCode} onChange={setCountryCode} className="h-8 text-xs w-[150px] bg-transparent border-0" />
+            
+            {/* Occasion */}
+            <div className="flex items-center bg-[#0a1518] border border-[#29484b] rounded-xl px-4 h-12 relative min-w-[140px]">
+              <Calendar className="w-4 h-4 text-[#91a3a3] mr-2 shrink-0" />
+              <select value={occasion} onChange={(e) => setOccasion(e.target.value)} className="bg-transparent text-[#dce8e1] text-sm focus:outline-none appearance-none pr-8 w-full cursor-pointer">
+                <option>Everyday</option><option>Work</option><option>Date night</option><option>Weekend</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-[#91a3a3] absolute right-4 pointer-events-none" />
             </div>
-
-            {/* Auto-Speak Toggle */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const next = !autoSpeak;
-                setAutoSpeak(next);
-                if (!next && "speechSynthesis" in window) {
-                  window.speechSynthesis.cancel();
-                  setIsSpeakingId(null);
-                }
-                toast({
-                  title: next ? "Auto-speak enabled 🔊" : "Auto-speak disabled 🔇",
-                  description: next ? "Fashion Buddy will read advice aloud automatically." : "Audio playback is manual.",
-                });
-              }}
-              className={`rounded-full border text-xs gap-1.5 transition-all ${
-                autoSpeak
-                  ? "bg-neon-pink/20 border-neon-pink text-white shadow-[0_0_12px_rgba(255,0,128,0.3)]"
-                  : "bg-white/5 border-white/15 text-white/70 hover:text-white"
-              }`}
-            >
-              {autoSpeak ? <Volume2 className="h-3.5 w-3.5 text-neon-pink" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span>Auto-Voice</span>
-            </Button>
-
-            {/* Clear Chat */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearChat}
-              className="rounded-full text-white/50 hover:text-white hover:bg-white/10 text-xs h-8 px-2.5"
-              title="Reset conversation"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            
+            <button className="bg-[#86e6d8] hover:bg-white text-[#061114] font-medium px-6 h-12 rounded-xl flex items-center gap-2 transition-colors shrink-0">
+              <Sparkles className="w-4 h-4" /> Get my fit
+            </button>
           </div>
         </div>
 
-        {/* Slang Badge & Active Dialect Indicator */}
-        <div className="mb-4 flex flex-wrap items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10 text-xs">
-          <span className="text-neon-pink font-semibold flex items-center gap-1.5">
-            <span>{countryConfig.flag}</span>
-            <span>{countryConfig.name} Slang Active</span>
-          </span>
-          <span className="text-white/30">•</span>
-          <span className="text-white/70">
-            {countryConfig.hasSlang
-              ? `Authentic street slang enabled (${countryConfig.slangExamples.slice(0, 4).join(", ")}, etc.)`
-              : "Modern street fashion styling enabled"}
-          </span>
-        </div>
-
-        {/* Main Chat Window */}
-        <Card
-          className={`h-[560px] flex flex-col bg-black/70 backdrop-blur-2xl border transition-all duration-300 rounded-3xl overflow-hidden shadow-2xl ${
-            isDragging ? "border-neon-pink ring-2 ring-neon-pink/40" : "border-white/15"
-          }`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setIsDragging(false);
-            const file = e.dataTransfer.files?.[0];
-            if (file && file.type.startsWith("image/")) {
-              const reader = new FileReader();
-              reader.onload = () => {
-                setSelectedImage({
-                  data: reader.result as string,
-                  mimeType: file.type,
-                  name: file.name,
-                });
-                toast({ title: "Image attached!", description: "Ask Fashion Buddy for feedback." });
-              };
-              reader.readAsDataURL(file);
-            }
-          }}
-        >
-          {/* Messages Container */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-            {messages.map((message) => {
-              const isUser = message.role === "user";
-              const isSpeaking = isSpeakingId === message.id;
-
-              return (
-                <motion.div
-                  key={message.id}
-                  initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.25 }}
-                  className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+        {/* Main Split */}
+        <div className="flex flex-col lg:flex-row gap-6 lg:h-[calc(100vh-160px)] min-h-[600px]">
+          
+          {/* Chat Interface */}
+          <div className="flex-1 bg-[#0a1518] rounded-3xl p-4 md:p-8 flex flex-col relative overflow-hidden border border-[#29484b]/50">
+            {/* Slang Active Badge */}
+            <div className="mb-6 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#061114] border border-[#29484b]/50 text-xs md:text-sm shadow-sm">
+              <span className="font-bold text-[#dce8e1] flex items-center gap-1.5 whitespace-nowrap">
+                <span className="bg-[#111c1d] px-1.5 py-0.5 rounded text-[10px]">{countryConfig.code}</span> {countryConfig.name} Slang Active
+              </span>
+              <span className="text-[#29484b] mx-1 hidden sm:inline">•</span>
+              <span className="text-[#91a3a3] truncate hidden sm:inline">
+                {countryConfig.hasSlang ? `Authentic street slang enabled (${countryConfig.slangExamples.slice(0, 4).join(", ")}, etc.)` : "Modern street fashion styling enabled"}
+              </span>
+            </div>
+            
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto no-scrollbar pb-6 z-10 relative space-y-6">
+              {messages.map((m, i) => (
+                <motion.div 
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  key={m.id}
+                  className={`flex w-full ${m.role === "user" ? "justify-end" : "justify-start"}`}
                 >
-                  <div className={`max-w-[85%] sm:max-w-[78%] flex flex-col ${isUser ? "items-end" : "items-start"}`}>
-                    {/* Message Bubble */}
-                    <div
-                      className={`p-4 rounded-2xl relative shadow-lg ${
-                        isUser
-                          ? "bg-gradient-to-br from-neon-pink via-purple-600 to-neon-purple text-white rounded-br-xs"
-                          : "bg-white/10 backdrop-blur-xl border border-white/15 text-white/95 rounded-bl-xs"
-                      }`}
-                    >
-                      {/* Attached Image if any */}
-                      {message.image && (
-                        <div className="mb-3 rounded-xl overflow-hidden border border-white/20 max-w-sm bg-black/40">
-                          <img
-                            src={message.image}
-                            alt="Uploaded outfit"
-                            className="w-full max-h-64 object-contain"
-                            referrerPolicy="no-referrer"
-                          />
+                  <div className={`rounded-2xl p-4 md:p-5 max-w-[95%] md:max-w-[85%] w-full shadow-lg ${
+                    m.role === "assistant" 
+                      ? "bg-[#111c1d] border border-[#29484b]" 
+                      : "bg-[#1a2628] border border-[#29484b]/50"
+                  }`}>
+                    {/* Header */}
+                    <div className="flex items-center justify-between mb-3 text-xs font-mono">
+                      {m.role === "assistant" ? (
+                        <div className="flex items-center gap-2 text-[#dce8e1]">
+                          <Bot className="w-4 h-4 text-[#86e6d8]" />
+                          <span className="font-semibold tracking-wider text-xs">Fashion Buddy</span>
+                          <span className="text-[#91a3a3] font-bold text-[10px]">{countryCode}</span>
                         </div>
+                      ) : (
+                        <div className="text-[#91a3a3]">{m.timestamp}</div>
                       )}
-
-                      {/* Header in message */}
-                      <div className="flex items-center justify-between gap-2 mb-1 text-[11px] opacity-70 font-mono">
-                        <span className="flex items-center gap-1.5 font-semibold">
-                          {isUser ? (
-                            <>
-                              <User className="h-3 w-3" />
-                              <span>You</span>
-                            </>
-                          ) : (
-                            <>
-                              <Bot className="h-3 w-3 text-neon-pink" />
-                              <span className="text-neon-pink">Fashion Buddy</span>
-                              <span>{countryConfig.flag}</span>
-                            </>
-                          )}
-                        </span>
-                        <span>{message.timestamp}</span>
-                      </div>
-
-                      {/* Content */}
-                      <p className="text-sm sm:text-base leading-relaxed whitespace-pre-wrap font-sans">
-                        {message.content}
-                      </p>
-
-                      {/* Voice Playback Button for Assistant */}
-                      {!isUser && (
-                        <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleSpeak(message.content, message.id)}
-                            className={`h-7 px-2.5 text-xs rounded-full gap-1.5 transition-all cursor-pointer ${
-                              isSpeaking
-                                ? "bg-neon-pink text-white animate-pulse shadow-[0_0_10px_rgba(255,0,128,0.5)]"
-                                : "text-white/70 hover:text-white hover:bg-white/10"
-                            }`}
-                          >
-                            {isSpeaking ? (
-                              <>
-                                <Radio className="h-3.5 w-3.5 animate-spin" />
-                                <span>Playing Voice... (Tap to stop)</span>
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 className="h-3.5 w-3.5 text-neon-pink" />
-                                <span>Listen Advice</span>
-                              </>
-                            )}
-                          </Button>
-
-                          <span className="text-[10px] text-white/40 uppercase tracking-wider font-mono">
-                            {countryConfig.code} Street Style
-                          </span>
+                      
+                      {m.role === "assistant" ? (
+                         <div className="text-[#91a3a3]">{m.timestamp}</div>
+                      ) : (
+                         <div className="flex items-center gap-2 text-[#dce8e1]">
+                          <span className="font-semibold tracking-wider text-xs">You</span>
+                          <User className="w-4 h-4 text-[#86e6d8]" />
                         </div>
                       )}
                     </div>
+
+                    {/* Body */}
+                    {m.image && (
+                      <div className="mb-3 rounded-xl overflow-hidden border border-[#29484b] max-w-[200px]">
+                        <img src={m.image} alt="Upload" className="w-full h-auto object-cover" />
+                      </div>
+                    )}
+                    <div className={`text-[#dce8e1] text-sm md:text-base leading-relaxed whitespace-pre-wrap ${m.role === 'user' ? 'text-right' : ''}`}>
+                      {m.content}
+                    </div>
+
+                    {/* Footer for Assistant */}
+                    {m.role === "assistant" && (
+                      <div className="mt-4 pt-3 border-t border-[#29484b]/50 flex items-center justify-between text-xs text-[#91a3a3]">
+                        <button 
+                          onClick={() => handleSpeak(m.content, m.id)}
+                          className="flex items-center gap-1.5 hover:text-[#dce8e1] transition-colors font-medium"
+                        >
+                          {isSpeakingId === m.id ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                          {isSpeakingId === m.id ? "Stop Advice" : "Listen Advice"}
+                        </button>
+                        <span className="uppercase tracking-widest font-mono text-[10px] hidden sm:inline">{countryCode} STREET STYLE</span>
+                      </div>
+                    )}
                   </div>
                 </motion.div>
-              );
-            })}
-
-            {/* Loading Indicator */}
-            {isLoading && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex justify-start"
-              >
-                <div className="bg-white/10 backdrop-blur-xl border border-white/15 text-white px-4 py-3 rounded-2xl rounded-bl-xs flex items-center gap-3">
-                  <div className="p-1.5 rounded-full bg-neon-pink/20 text-neon-pink animate-pulse">
-                    <Sparkles className="h-4 w-4 animate-spin" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-neon-pink">Fashion Buddy is styling...</p>
-                    <p className="text-[11px] text-white/50">Analyzing fit with {countryConfig.name} slang</p>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Quick Starter Prompts based on Country */}
-          {messages.length <= 2 && (
-            <div className="px-4 py-2 border-t border-white/10 bg-black/40 overflow-x-auto no-scrollbar flex items-center gap-2">
-              <span className="text-[11px] text-white/40 uppercase tracking-wider whitespace-nowrap flex items-center gap-1">
-                <Zap className="h-3 w-3 text-neon-pink" /> Quick Prompts:
-              </span>
-              {starters.map((starter, i) => (
-                <button
-                  key={i}
-                  onClick={() => handleSend(starter)}
-                  className="whitespace-nowrap text-xs px-3 py-1 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-white/80 hover:text-white transition-all cursor-pointer"
-                >
-                  {starter}
-                </button>
               ))}
+              
+              {isLoading && (
+                 <div className="flex w-full justify-start">
+                   <div className="rounded-2xl p-5 w-[85%] bg-[#111c1d] border border-[#29484b] shadow-lg">
+                     <div className="flex items-center gap-2 text-[#dce8e1] mb-3 text-xs font-mono">
+                        <Bot className="w-4 h-4 text-[#86e6d8]" />
+                        <span className="font-semibold tracking-wider text-xs">Fashion Buddy</span>
+                     </div>
+                     <div className="py-2">
+                        <span className="flex space-x-1.5">
+                          <span className="w-2 h-2 bg-[#86e6d8]/50 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></span>
+                          <span className="w-2 h-2 bg-[#86e6d8]/50 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></span>
+                          <span className="w-2 h-2 bg-[#86e6d8]/50 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></span>
+                        </span>
+                     </div>
+                   </div>
+                 </div>
+              )}
+              <div ref={messagesEndRef} />
             </div>
-          )}
 
-          {/* Attached Image Preview Bar */}
-          <AnimatePresence>
-            {selectedImage && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="px-4 py-2.5 bg-white/5 border-t border-white/10 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <div className="h-12 w-12 rounded-lg overflow-hidden border border-neon-pink/50 flex-shrink-0 bg-black/50 shadow-[0_0_10px_rgba(255,0,128,0.3)]">
-                    <img src={selectedImage.data} alt="Preview" className="h-full w-full object-cover" />
-                  </div>
-                  <div className="truncate">
-                    <p className="text-xs font-medium text-white truncate">{selectedImage.name}</p>
-                    <p className="text-[10px] text-neon-pink flex items-center gap-1">
-                      <Sparkles className="h-2.5 w-2.5" /> Outfit photo ready for Fashion Buddy analysis
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedImage(null)}
-                  className="h-8 w-8 p-0 rounded-full text-white/60 hover:text-red-400 hover:bg-white/10"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </motion.div>
+            {/* Quick Prompts */}
+            {messages.length <= 2 && (
+              <div className="relative z-20 mb-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+                {starters.map((starter, i) => (
+                  <button
+                    key={i}
+                    onClick={() => handleSend(starter)}
+                    className="whitespace-nowrap text-xs md:text-sm px-4 py-2 rounded-full bg-[#111c1d] border border-[#29484b] text-[#dce8e1] hover:bg-[#29484b]/50 transition-colors shrink-0"
+                  >
+                    {starter}
+                  </button>
+                ))}
+              </div>
             )}
-          </AnimatePresence>
+            
+            {/* Input Area */}
+            <div className="relative z-20">
+              
+              {/* Image Preview */}
+              <AnimatePresence>
+                {selectedImage && (
+                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="absolute -top-16 left-14 bg-[#111c1d] border border-[#29484b] p-2 rounded-xl flex items-center gap-3 shadow-lg">
+                    <img src={selectedImage.data} className="w-10 h-10 rounded object-cover" />
+                    <span className="text-xs text-[#dce8e1] truncate max-w-[100px]">{selectedImage.name}</span>
+                    <button onClick={() => setSelectedImage(null)} className="text-[#91a3a3] hover:text-[#ff6b6b] transition-colors"><X className="w-4 h-4"/></button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-          {/* Input & Action Bar */}
-          <div className="border-t border-white/15 p-3 sm:p-4 bg-black/80 backdrop-blur-xl">
-            {/* Hidden File Input */}
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              onChange={handleImageSelect}
-              className="hidden"
-            />
+              {/* Listening Indicator */}
+              {isListening && (
+                 <div className="absolute -top-10 left-16 text-[#86e6d8] text-xs flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-[#86e6d8] animate-ping" /> Listening...
+                 </div>
+              )}
 
-            {/* Voice Listening Status Bar */}
-            {isListening && (
-              <motion.div
-                initial={{ opacity: 0, y: -5 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-2 px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-500/40 flex items-center justify-between"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-ping" />
-                  <span className="text-xs font-semibold text-red-300">Listening to your voice... Speak now</span>
-                </div>
-                <button
-                  onClick={toggleListening}
-                  className="text-xs text-white/80 hover:text-white underline cursor-pointer"
-                >
-                  Done
+              <input type="file" ref={fileInputRef} accept="image/*" onChange={handleImageSelect} className="hidden" />
+              
+              <div className="flex items-center gap-2 md:gap-3">
+                {/* Camera */}
+                <button onClick={() => fileInputRef.current?.click()} className="w-10 h-10 md:w-12 md:h-12 rounded-full border border-[#29484b] bg-[#111c1d] hover:bg-[#29484b]/50 flex items-center justify-center text-[#91a3a3] hover:text-[#dce8e1] transition-colors shrink-0">
+                  <Camera className="w-4 h-4 md:w-5 md:h-5" />
                 </button>
-              </motion.div>
-            )}
+                {/* Mic */}
+                <button onClick={toggleListening} className={`w-10 h-10 md:w-12 md:h-12 rounded-full border flex items-center justify-center transition-colors shrink-0 ${isListening ? "border-[#86e6d8] bg-[#86e6d8]/20 text-[#86e6d8]" : "border-[#29484b] bg-[#111c1d] hover:bg-[#29484b]/50 text-[#91a3a3] hover:text-[#dce8e1]"}`}>
+                  {isListening ? <MicOff className="w-4 h-4 md:w-5 md:h-5" /> : <Mic className="w-4 h-4 md:w-5 md:h-5" />}
+                </button>
+                
+                {/* Text Input Pill */}
+                <div className="flex-1 relative">
+                  <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSend();
+                      }
+                    }}
+                    placeholder={`Ask in ${countryConfig.name} style (e.g. "${starters[0] || 'How should I style this?'}")`}
+                    className="w-full h-10 md:h-12 bg-[#111c1d] border border-[#29484b] rounded-full pl-4 md:pl-5 pr-10 md:pr-12 text-[#dce8e1] placeholder:text-[#91a3a3]/70 focus:outline-none focus:border-[#86e6d8]/50 text-xs md:text-sm"
+                  />
+                  <button
+                    onClick={() => handleSend()}
+                    disabled={isLoading || (!input.trim() && !selectedImage)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center text-[#86e6d8] hover:text-white transition-colors disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
 
-            <div className="flex items-center gap-2">
-              {/* Image Upload Button */}
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isLoading}
-                title="Attach Outfit / Item Photo"
-                className={`rounded-full h-11 w-11 flex-shrink-0 transition-all border ${
-                  selectedImage
-                    ? "bg-neon-pink/20 border-neon-pink text-neon-pink shadow-[0_0_12px_rgba(255,0,128,0.3)]"
-                    : "bg-white/5 border-white/15 text-white/80 hover:text-white hover:bg-white/15"
-                }`}
-              >
-                <Camera className="h-5 w-5" />
-              </Button>
+              {/* Footer info */}
+              <div className="flex items-center justify-between mt-3 px-1 md:px-2 text-[9px] md:text-[10px] text-[#91a3a3] font-mono">
+                <div className="flex items-center gap-1"><span className="text-[#dce8e1] text-xs">💡</span> Tap Mic to speak, Camera to attach fit photos</div>
+                <div>Slang: {countryConfig.name}</div>
+              </div>
 
-              {/* Voice Input Button */}
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={toggleListening}
-                disabled={isLoading}
-                title={isListening ? "Stop Listening" : "Voice Input (Speech-to-Text)"}
-                className={`rounded-full h-11 w-11 flex-shrink-0 transition-all border ${
-                  isListening
-                    ? "bg-red-600 border-red-400 text-white shadow-[0_0_15px_rgba(239,68,68,0.6)] animate-pulse"
-                    : "bg-white/5 border-white/15 text-white/80 hover:text-white hover:bg-white/15"
-                }`}
-              >
-                {isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-              </Button>
-
-              {/* Text Input Field */}
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSend();
-                  }
-                }}
-                placeholder={
-                  selectedImage
-                    ? "Ask about this outfit photo..."
-                    : `Ask in ${countryConfig.name} style (e.g. "${starters[0]}")...`
-                }
-                className="flex-1 h-11 bg-white/5 border-white/15 text-white placeholder:text-white/40 rounded-full px-5 text-sm sm:text-base focus-visible:ring-neon-pink"
-                disabled={isLoading}
-              />
-
-              {/* Send Button */}
-              <Button
-                type="button"
-                onClick={() => handleSend()}
-                disabled={isLoading || (!input.trim() && !selectedImage)}
-                className="rounded-full h-11 w-11 p-0 flex-shrink-0 bg-gradient-to-r from-neon-pink to-neon-purple hover:opacity-90 text-white shadow-[0_0_15px_rgba(255,0,128,0.3)] disabled:opacity-40 cursor-pointer"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between text-[11px] text-white/40 px-2">
-              <span>💡 Tap Mic to speak, Camera to attach fit photos</span>
-              <span>Slang: {countryConfig.name}</span>
             </div>
           </div>
-        </Card>
+          
+          {/* Right Sidebar - Style Context */}
+          <div className="w-full lg:w-[320px] shrink-0 h-full overflow-y-auto no-scrollbar">
+            <div className="bg-[#0a1518] border border-[#29484b] rounded-3xl p-6 h-full flex flex-col">
+              <div className="flex items-center gap-2 mb-8 text-[#86e6d8]">
+                <Sparkles className="w-5 h-5" />
+                <h3 className="font-medium text-lg">Style context</h3>
+              </div>
+
+              {/* Wardrobe Preview */}
+              <div className="mb-10">
+                <h4 className="text-[#dce8e1] text-sm mb-4">Your wardrobe</h4>
+                <div className="grid grid-cols-4 gap-2 mb-4">
+                  {wardrobeItems.length > 0 ? (
+                    wardrobeItems.slice(0, 4).map((item, i) => (
+                      <div key={i} className="aspect-square rounded-xl border border-[#29484b] bg-[#111c1d] overflow-hidden flex items-center justify-center p-1">
+                         {item.image_url ? (
+                           <img src={item.image_url} alt="Item" className="w-full h-full object-cover rounded-lg" />
+                         ) : (
+                           <Shirt className="w-6 h-6 text-[#91a3a3]/30" />
+                         )}
+                      </div>
+                    ))
+                  ) : (
+                    Array(4).fill(0).map((_, i) => (
+                      <div key={i} className="aspect-square rounded-xl border border-[#29484b] bg-[#111c1d] flex items-center justify-center">
+                        <span className="w-6 h-6 bg-[#29484b]/30 rounded-full"></span>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <button 
+                  onClick={() => navigate('/wardrobe')}
+                  className="w-full py-3 rounded-xl border border-[#29484b] text-[#9bc8bb] hover:bg-[#29484b]/30 flex items-center justify-between px-4 text-sm transition-colors"
+                >
+                  View wardrobe <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Preferences */}
+              <div className="flex-1">
+                <h4 className="text-[#dce8e1] text-sm mb-4">Your preferences</h4>
+                <div className="space-y-5 mb-8">
+                  
+                  <div className="flex gap-4">
+                    <div className="mt-0.5"><Shirt className="w-5 h-5 text-[#91a3a3]" /></div>
+                    <div>
+                      <div className="text-xs text-[#91a3a3] mb-0.5">Style</div>
+                      <div className="text-sm text-[#dce8e1]">Streetwear, Minimal</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-4">
+                    <div className="mt-0.5"><Palette className="w-5 h-5 text-[#91a3a3]" /></div>
+                    <div>
+                      <div className="text-xs text-[#91a3a3] mb-0.5">Colors</div>
+                      <div className="text-sm text-[#dce8e1]">Neutrals, Black, White</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-4">
+                    <div className="mt-0.5"><Calendar className="w-5 h-5 text-[#91a3a3]" /></div>
+                    <div>
+                      <div className="text-xs text-[#91a3a3] mb-0.5">Occasion</div>
+                      <div className="text-sm text-[#dce8e1]">Casual, Everyday</div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-4">
+                    <div className="mt-0.5"><Settings2 className="w-5 h-5 text-[#91a3a3]" /></div>
+                    <div>
+                      <div className="text-xs text-[#91a3a3] mb-0.5">Fit preference</div>
+                      <div className="text-sm text-[#dce8e1]">Relaxed, Oversized</div>
+                    </div>
+                  </div>
+
+                </div>
+                
+                <button className="w-full mt-auto py-3 rounded-xl border border-[#29484b] text-[#9bc8bb] hover:bg-[#29484b]/30 flex items-center justify-between px-4 text-sm transition-colors">
+                  Edit preferences <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
   );
-};
-
-export default FashionBuddy;
-
+}

@@ -201,6 +201,27 @@ const Auth = () => {
               </div>
             )}
 
+            {/* Location Access Info */}
+            {!isLogin && (
+              <div className="space-y-2 pt-2">
+                <div className="p-3 bg-[#111c1d] border border-[#29484b] rounded-xl relative overflow-hidden">
+                  <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                    <MapPin size={48} />
+                  </div>
+                  <div className="flex items-start gap-3 relative z-10">
+                    <MapPin size={16} className="text-[#9bc8bb] mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-[12px] font-mono text-[#dce8e1] mb-1 leading-tight tracking-wide">LOCATION ACCESS</p>
+                      <p className="text-[10px] text-[#91a3a3] leading-relaxed">
+                        We will ask for your location to generate accurate weather-based fits. 
+                        If blocked, we'll use a random weather fallback. Once allowed, it's remembered unless changed in your browser settings.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Submit */}
             <button
               type="submit"

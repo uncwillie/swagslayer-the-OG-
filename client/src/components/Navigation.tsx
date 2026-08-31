@@ -82,7 +82,7 @@ export default function Navigation() {
             </button>
             {openDropdowns.trends && (
               <div className="flex flex-col ml-[39px] mt-1 gap-1">
-                <Link className={`sub-nav-link ${isPathActive('/trend-explorer') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/trend-explorer">Trend Explorer</Link>
+                <Link className={`sub-nav-link ${isPathActive('/trend-explorer') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/trend-explorer">Trend Analyzer</Link>
                 <Link className={`sub-nav-link ${isPathActive('/trend-news') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/trend-news">Trend News</Link>
               </div>
             )}

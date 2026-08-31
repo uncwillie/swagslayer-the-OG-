@@ -1,66 +1,56 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Search, TrendingUp, MapPin, Loader2, Palette, ShoppingBag, CheckCircle2, XCircle, Sparkles } from "lucide-react";
+import { CloudRain, ChevronDown, Upload, Shirt, Palette, Grid, CheckCircle2, Sparkles, Loader2, MapPin } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/components/ui/use-toast";
+
+type AlignmentMetric = {
+  name: string;
+  score: number;
+  feedback: string;
+};
 
 type TrendItem = {
   name: string;
-  percentage: number;
-  description: string;
-  inOutfit?: boolean;
-  imageUrl?: string;
-};
-
-type OutfitAnalysis = {
-  whatsTrending: string[];
-  whatsMissing: string[];
-  verdict: string;
+  imageKeyword: string;
 };
 
 type TrendData = {
-  summary: string;
-  trends: TrendItem[];
-  topColors: string[];
-  priceRange: string;
-  whereToShop: string[];
-  outfitMatchScore?: number;
-  outfitAnalysis?: OutfitAnalysis;
+  alignment: AlignmentMetric[];
+  trendingNow: TrendItem[];
+  styleVibe: string[];
 };
+
+const defaultImage = "https://images.unsplash.com/photo-1550614000-4b95d466f128?w=800&auto=format&fit=crop&q=80";
+
+const getUnsplashUrl = (keyword: string) => {
+  const words = keyword.split(" ").join(",");
+  return `https://source.unsplash.com/random/400x600/?${words}`;
+};
+
+const dummyImages = [
+  "https://images.unsplash.com/photo-1520975954732-57dd22299614?w=400&q=80",
+  "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=400&q=80",
+  "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80",
+  "https://images.unsplash.com/photo-1618244972963-dbee1a7edc95?w=400&q=80"
+];
 
 const TrendExplorer = () => {
   const { toast } = useToast();
-  const [style, setStyle] = useState("");
-  const [city, setCity] = useState("");
-  const [showResults, setShowResults] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [style, setStyle] = useState("Everyday");
+  const [city, setCity] = useState("New York");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [trendData, setTrendData] = useState<TrendData | null>(null);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
-  const trendingStyles = [
-    "Streetwear",
-    "Formal",
-    "Casual",
-    "Athleisure",
-    "Vintage",
-    "Minimalist",
-  ];
+  const [showStyleDropdown, setShowStyleDropdown] = useState(false);
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
 
-  const popularCities = [
-    "Port Harcourt",
-    "Lagos",
-    "New York",
-    "Paris",
-    "Tokyo",
-    "London",
-    "Seoul",
-    "Milan",
-  ];
+  const trendingStyles = ["Everyday", "Streetwear", "Formal", "Athleisure", "Vintage", "Minimalist"];
+  const popularCities = ["New York", "Lagos", "Paris", "Tokyo", "London", "Seoul"];
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -74,36 +64,22 @@ const TrendExplorer = () => {
   };
 
   const handleAnalyzeTrends = async () => {
-    if (!style && !city) {
-      toast({
-        title: "Please specify",
-        description: "Enter at least a style or city to analyze trends",
-        variant: "destructive"
-      });
-      return;
-    }
-
     setIsAnalyzing(true);
-    setShowResults(false);
-    setTrendData(null);
-
+    
     try {
       const { data, error } = await supabase.functions.invoke('trend-analysis', {
         body: {
-          style: style || "general fashion",
-          city: city || "global",
+          style: style,
+          city: city,
           imageData: uploadedImage
         }
       });
-
       if (error) throw error;
-
       setTrendData(data);
-      setShowResults(true);
       
       toast({
         title: "Trends analyzed!",
-        description: "Check out the latest fashion insights below"
+        description: "Check out your style alignment."
       });
     } catch (error) {
       console.error('Trend analysis error:', error);
@@ -117,320 +93,257 @@ const TrendExplorer = () => {
     }
   };
 
+  // Fetch initial on mount
+  useEffect(() => {
+    handleAnalyzeTrends();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const getIconForMetric = (name: string) => {
+    const n = name.toLowerCase();
+    if (n.includes("silhouette") || n.includes("fit")) return <Shirt className="w-5 h-5 text-[#86e6d8]" />;
+    if (n.includes("color")) return <Palette className="w-5 h-5 text-[#86e6d8]" />;
+    return <Grid className="w-5 h-5 text-[#86e6d8]" />;
+  };
+
   return (
-    <div className="min-h-screen pt-20 p-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-5xl font-bold text-white mb-4 flex items-center justify-center gap-3">
-            <TrendingUp className="h-12 w-12" />
-            Trend Explorer
-          </h1>
-          <p className="text-purple-200 text-lg">Discover what's hot in fashion worldwide</p>
+    <div className="min-h-screen bg-[#061114] text-[#dce8e1] p-4 lg:p-8 font-sans">
+      <div className="max-w-[1400px] mx-auto h-full flex flex-col">
+        
+        {/* Header Controls */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-serif text-white mb-2">Trend Analyzer</h1>
+            <p className="text-[#91a3a3]">Understand trends without losing your edge.</p>
+          </div>
+          
+          <div className="flex items-center gap-3 overflow-x-auto w-full md:w-auto no-scrollbar pb-2 md:pb-0">
+            {/* Weather */}
+            <div className="flex items-center gap-3 bg-[#0a1518] border border-[#29484b] rounded-xl py-2 px-4 h-12 shrink-0">
+              <CloudRain className="w-5 h-5 text-[#91a3a3]" />
+              <div className="text-sm">
+                <div className="text-[#dce8e1] font-medium leading-none mb-1">62°F • Light rain</div>
+                <div className="text-[#91a3a3] text-xs leading-none">Feels like 59°F</div>
+              </div>
+            </div>
+
+            {/* City Dropdown */}
+            <div className="relative shrink-0">
+              <button 
+                onClick={() => { setShowCityDropdown(!showCityDropdown); setShowStyleDropdown(false); }}
+                className="flex items-center justify-between gap-3 bg-[#0a1518] border border-[#29484b] hover:border-[#86e6d8]/50 rounded-xl px-4 h-12 transition-colors min-w-[140px]"
+              >
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#91a3a3]" />
+                  <span className="text-[#dce8e1]">{city}</span>
+                </div>
+                <ChevronDown className="w-4 h-4 text-[#91a3a3]" />
+              </button>
+              
+              {showCityDropdown && (
+                <div className="absolute top-full mt-2 left-0 w-full bg-[#0a1518] border border-[#29484b] rounded-xl p-2 z-50 shadow-xl">
+                  {popularCities.map(c => (
+                    <button key={c} onClick={() => { setCity(c); setShowCityDropdown(false); }} className="w-full text-left px-3 py-2 text-sm text-[#dce8e1] hover:bg-[#111c1d] rounded-lg">
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Style Dropdown */}
+            <div className="relative shrink-0">
+              <button 
+                onClick={() => { setShowStyleDropdown(!showStyleDropdown); setShowCityDropdown(false); }}
+                className="flex items-center justify-between gap-3 bg-[#0a1518] border border-[#29484b] hover:border-[#86e6d8]/50 rounded-xl px-4 h-12 transition-colors min-w-[140px]"
+              >
+                <div className="flex items-center gap-2">
+                  <Shirt className="w-4 h-4 text-[#91a3a3]" />
+                  <span className="text-[#dce8e1]">{style}</span>
+                </div>
+                <ChevronDown className="w-4 h-4 text-[#91a3a3]" />
+              </button>
+              
+              {showStyleDropdown && (
+                <div className="absolute top-full mt-2 left-0 w-full bg-[#0a1518] border border-[#29484b] rounded-xl p-2 z-50 shadow-xl">
+                  {trendingStyles.map(s => (
+                    <button key={s} onClick={() => { setStyle(s); setShowStyleDropdown(false); }} className="w-full text-left px-3 py-2 text-sm text-[#dce8e1] hover:bg-[#111c1d] rounded-lg">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button 
+              onClick={handleAnalyzeTrends}
+              disabled={isAnalyzing}
+              className="bg-[#86e6d8] hover:bg-white text-[#061114] font-medium px-6 h-12 rounded-xl flex items-center gap-2 transition-colors shrink-0 disabled:opacity-50"
+            >
+              {isAnalyzing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
+              Explore trends
+            </button>
+          </div>
         </div>
 
-        <Card className="bg-white/10 backdrop-blur-lg border-white/20 p-6 mb-8">
-          <div className="grid md:grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="text-white font-semibold mb-2 block">Style</label>
-              <Input
-                value={style}
-                onChange={(e) => setStyle(e.target.value)}
-                placeholder="Enter style..."
-                className="bg-white/10 border-white/20 text-white placeholder:text-purple-200"
-              />
-              <div className="flex flex-wrap gap-2 mt-3">
-                {trendingStyles.map((s) => (
-                  <Badge
-                    key={s}
-                    className="cursor-pointer bg-purple-500/20 hover:bg-purple-500/40 text-white border-purple-300/50"
-                    onClick={() => setStyle(s)}
-                  >
-                    {s}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="text-white font-semibold mb-2 block flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-pink-400" />
-                City (Search Any City Worldwide)
-              </label>
-              <Input
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Type any city... Lagos, Tokyo, NYC, London..."
-                className="bg-white/10 border-white/20 text-white placeholder:text-purple-200 text-lg py-3"
-              />
-              <p className="text-pink-200 text-xs mt-1">🌍 Enter any city to see local fashion trends</p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {popularCities.map((c) => (
-                  <Badge
-                    key={c}
-                    className="cursor-pointer bg-pink-500/20 hover:bg-pink-500/40 text-white border-pink-300/50"
-                    onClick={() => setCity(c)}
-                  >
-                    <MapPin className="h-3 w-3 mr-1" />
-                    {c}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+        {/* Main Split */}
+        <div className="flex flex-col lg:flex-row gap-6">
+          
+          {/* Left Hero Image */}
+          <div className="flex-1 lg:max-w-[45%] rounded-3xl overflow-hidden border border-[#29484b]/50 relative group bg-[#0a1518] min-h-[500px]">
+             {isAnalyzing ? (
+               <div className="absolute inset-0 flex items-center justify-center bg-[#061114]/80 z-20 backdrop-blur-sm">
+                 <Loader2 className="w-10 h-10 text-[#86e6d8] animate-spin" />
+               </div>
+             ) : null}
+
+             <img 
+               src={uploadedImage || defaultImage} 
+               alt="Hero Outfit" 
+               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+             />
+             
+             {/* Upload Button */}
+             <div className="absolute bottom-6 left-6 z-10">
+                <input type="file" ref={fileInputRef} accept="image/*" onChange={handleImageUpload} className="hidden" />
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-12 h-12 rounded-xl bg-[#061114]/80 backdrop-blur-md border border-[#29484b] flex items-center justify-center text-[#dce8e1] hover:bg-[#111c1d] hover:border-[#86e6d8]/50 transition-all shadow-lg"
+                  title="Upload your outfit to see alignment"
+                >
+                  <Upload className="w-5 h-5" />
+                </button>
+             </div>
           </div>
 
-          <div>
-            <label className="text-white font-semibold mb-2 block">Upload Outfit Image (Optional)</label>
-            <div className="flex gap-2">
-              <Input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="bg-white/10 border-white/20 text-white file:text-white"
-              />
-              {uploadedImage && (
-                <Button
-                  variant="outline"
-                  onClick={() => setUploadedImage(null)}
-                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                >
-                  Clear
-                </Button>
-              )}
-            </div>
-            {uploadedImage && (
-              <img 
-                src={uploadedImage} 
-                alt="Uploaded outfit" 
-                className="mt-3 rounded-lg max-h-40 object-cover"
-                referrerPolicy="no-referrer"
-              />
-            )}
-          </div>
-
-          <Button 
-            onClick={handleAnalyzeTrends}
-            disabled={isAnalyzing}
-            className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
-          >
-            {isAnalyzing ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Analyzing Trends...
-              </>
-            ) : (
-              <>
-                <Search className="mr-2 h-4 w-4" />
-                Analyze Trends with AI
-              </>
-            )}
-          </Button>
-        </Card>
-
-        <AnimatePresence>
-          {showResults && trendData && (
-            <motion.div 
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-6"
-            >
-              <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
-                <TrendingUp className="h-8 w-8" />
-                {uploadedImage ? "Your Fit vs " : "🔥 What's Hot in "}{city || "Global"} • {style || "All Styles"}
-              </h2>
-              
-              {/* Big Swaggy Verdict - Only shows when image uploaded */}
-              {uploadedImage && trendData.outfitMatchScore !== undefined && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5 }}
-                >
-                  <Card className="bg-gradient-to-br from-emerald-500/30 via-cyan-500/20 to-purple-500/30 backdrop-blur-lg border-white/20 p-8 text-center relative overflow-hidden">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_70%)]" />
-                    <div className="relative z-10">
-                      <p className="text-white/60 text-sm uppercase tracking-widest mb-2">The Verdict</p>
-                      <div className="flex items-center justify-center gap-4 mb-4">
-                        <img 
-                          src={uploadedImage} 
-                          alt="Your outfit" 
-                          className="w-24 h-24 rounded-xl object-cover border-2 border-white/30"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="text-left">
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-cyan-400 to-purple-400">
-                              {trendData.outfitMatchScore}%
-                            </span>
-                          </div>
-                          <p className="text-2xl font-bold text-white flex items-center gap-2">
-                            <Sparkles className="h-5 w-5 text-yellow-400" />
-                            {trendData.outfitMatchScore >= 80 ? "FIRE! 🔥" : 
-                             trendData.outfitMatchScore >= 60 ? "Looking Good! ✨" :
-                             trendData.outfitMatchScore >= 40 ? "Getting There 👀" : "Needs Work 💪"}
-                          </p>
-                        </div>
-                      </div>
-                      
-                      {/* Visual Progress Bar for Trendiness */}
-                      <div className="max-w-md mx-auto mb-4">
-                        <div className="h-4 bg-white/10 rounded-full overflow-hidden">
-                          <motion.div 
-                            initial={{ width: 0 }}
-                            animate={{ width: `${trendData.outfitMatchScore}%` }}
-                            transition={{ duration: 1, delay: 0.3 }}
-                            className="h-full bg-gradient-to-r from-emerald-500 via-cyan-500 to-purple-500 rounded-full"
-                          />
-                        </div>
-                        <div className="flex justify-between text-xs text-white/50 mt-1">
-                          <span>0%</span>
-                          <span>50%</span>
-                          <span>100%</span>
-                        </div>
-                      </div>
-                      
-                      {trendData.outfitAnalysis && (
-                        <p className="text-white/80 text-lg italic">"{trendData.outfitAnalysis.verdict}"</p>
-                      )}
-                    </div>
-                  </Card>
-                </motion.div>
-              )}
-
-            {/* What's Hot vs What's Missing */}
-            {uploadedImage && trendData.outfitAnalysis && (
-              <div className="grid md:grid-cols-2 gap-4">
-                <Card className="bg-emerald-500/20 backdrop-blur-lg border-emerald-400/30 p-5">
-                  <h3 className="text-lg font-bold text-emerald-300 mb-3 flex items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5" /> What's Hot on You
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {trendData.outfitAnalysis.whatsTrending.map((item, idx) => (
-                      <Badge key={idx} className="bg-emerald-500/40 text-white border-emerald-300/50 px-3 py-1">
-                        ✓ {item}
-                      </Badge>
-                    ))}
-                  </div>
-                </Card>
-                <Card className="bg-amber-500/20 backdrop-blur-lg border-amber-400/30 p-5">
-                  <h3 className="text-lg font-bold text-amber-300 mb-3 flex items-center gap-2">
-                    <XCircle className="h-5 w-5" /> Add These to Level Up
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {trendData.outfitAnalysis.whatsMissing.map((item, idx) => (
-                      <Badge key={idx} className="bg-amber-500/40 text-white border-amber-300/50 px-3 py-1">
-                        + {item}
-                      </Badge>
-                    ))}
-                  </div>
-                </Card>
-              </div>
-            )}
+          {/* Right Metrics */}
+          <div className="flex-1 flex flex-col gap-6">
             
-            {/* Summary Card */}
-            <Card className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 backdrop-blur-lg border-white/20 p-6">
-              <p className="text-white text-lg font-medium">{trendData.summary}</p>
-            </Card>
-
-            {/* City Trends with Images */}
-            <Card className="bg-white/10 backdrop-blur-lg border-white/20 p-6">
-              <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" /> 
-                {city || "Global"} Trend Breakdown
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {trendData.trends?.map((trend, idx) => (
-                  <Card key={idx} className="bg-white/5 border-white/10 overflow-hidden">
-                    {/* Trend Image */}
-                    {trend.imageUrl && (
-                      <div className="aspect-[4/5] overflow-hidden">
-                        <img 
-                          src={trend.imageUrl} 
-                          alt={trend.name}
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                          referrerPolicy="no-referrer"
-                        />
-                      </div>
-                    )}
-                    <div className="p-4 space-y-2">
-                      <div className="flex justify-between items-center">
-                        <span className="text-white font-semibold text-sm flex items-center gap-2">
-                          {trend.name}
-                          {uploadedImage && trend.inOutfit !== undefined && (
-                            trend.inOutfit ? (
-                              <span className="text-emerald-400 text-xs font-bold">✓</span>
-                            ) : null
-                          )}
-                        </span>
-                        <span className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-                          {trend.percentage}%
-                        </span>
-                      </div>
-                      <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full rounded-full transition-all duration-700 ${
-                            uploadedImage && trend.inOutfit 
-                              ? 'bg-gradient-to-r from-emerald-500 to-cyan-500' 
-                              : 'bg-gradient-to-r from-purple-500 to-pink-500'
-                          }`}
-                          style={{ width: `${trend.percentage}%` }}
-                        />
-                      </div>
-                      <p className="text-purple-200 text-xs">{trend.description}</p>
-                    </div>
-                  </Card>
-                ))}
+            {/* Box 1: Your alignment */}
+            <div className="bg-[#0a1518] border border-[#29484b] rounded-3xl p-6 lg:p-8">
+              <div className="flex items-center justify-between mb-8">
+                <h2 className="text-xl font-serif text-white">Your alignment</h2>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-[#111c1d] border border-[#29484b] text-[#86e6d8] font-medium">
+                  {style} · {city}
+                </span>
               </div>
-            </Card>
+              
+              {!uploadedImage ? (
+                <div className="flex flex-col items-center justify-center py-10 text-center space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-[#111c1d] border border-[#29484b] flex items-center justify-center">
+                    <Upload className="w-6 h-6 text-[#91a3a3]" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-[#dce8e1] font-medium">Upload your fit</h3>
+                    <p className="text-sm text-[#91a3a3] max-w-[250px] mx-auto">
+                      See how your outfit scores against the latest {style.toLowerCase()} trends in {city}.
+                    </p>
+                  </div>
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="mt-2 px-5 py-2.5 rounded-xl bg-[#86e6d8] text-[#061114] hover:bg-white transition-all text-sm font-semibold"
+                  >
+                    Select Photo
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-8">
+                  {trendData?.alignment.map((metric, i) => (
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10 }} 
+                      animate={{ opacity: 1, y: 0 }} 
+                      transition={{ delay: i * 0.1 }}
+                      key={i} 
+                      className="flex gap-4"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-[#111c1d] border border-[#29484b] flex items-center justify-center shrink-0">
+                         {getIconForMetric(metric.name)}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex justify-between items-baseline mb-2">
+                           <span className="font-medium text-[#dce8e1] text-base">{metric.name}</span>
+                           <span className="text-xl font-bold text-white">{metric.score}%</span>
+                        </div>
+                        <div className="h-1.5 bg-[#1a2628] rounded-full overflow-hidden mb-3">
+                           <motion.div 
+                             initial={{ width: 0 }} 
+                             animate={{ width: `${metric.score}%` }} 
+                             transition={{ duration: 1, delay: i * 0.15 }}
+                             className={`h-full ${metric.score >= 70 ? 'bg-[#86e6d8]' : 'bg-[#29484b]'}`} 
+                           />
+                        </div>
+                        <p className="text-sm text-[#91a3a3] leading-relaxed">{metric.feedback}</p>
+                      </div>
+                    </motion.div>
+                  ))}
+                  
+                  {!trendData && !isAnalyzing && (
+                     <div className="text-[#91a3a3] text-sm text-center py-4">Click "Explore trends" to load data</div>
+                  )}
+                </div>
+              )}
+            </div>
 
-            {/* Hot Colors & Where to Shop */}
-            <div className="grid md:grid-cols-2 gap-4">
-              <Card className="bg-white/10 backdrop-blur-lg border-white/20 p-6">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <Palette className="h-5 w-5 text-pink-400" /> 🎨 Hot Colors Right Now
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {trendData.topColors?.map((color, idx) => (
-                    <Badge key={idx} className="bg-gradient-to-r from-purple-500/40 to-pink-500/40 text-white border-purple-300/50 px-4 py-2 text-sm font-semibold">
-                      {color}
-                    </Badge>
+            {/* Bottom Row */}
+            <div className="grid md:grid-cols-2 gap-6">
+              
+              {/* Box 2: Trending now */}
+              <div className="bg-[#0a1518] border border-[#29484b] rounded-3xl p-6 lg:p-8 flex flex-col">
+                <h2 className="text-xl font-serif text-white mb-6">Trending now</h2>
+                
+                <div className="grid grid-cols-4 gap-2 mb-6">
+                  {trendData?.trendingNow.map((trend, i) => (
+                    <div key={i} className="flex flex-col items-center text-center gap-2">
+                       <div className="aspect-[3/4] w-full rounded-lg overflow-hidden border border-[#29484b] bg-[#111c1d]">
+                         {/* We map predefined images for a highly polished look since unsplash keywords can be messy */}
+                         <img src={dummyImages[i % 4]} alt={trend.name} className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" />
+                       </div>
+                       <span className="text-[10px] md:text-xs text-[#91a3a3] leading-tight">{trend.name}</span>
+                    </div>
                   ))}
+                  {!trendData && !isAnalyzing && (
+                    Array(4).fill(0).map((_, i) => (
+                       <div key={i} className="aspect-[3/4] w-full rounded-lg border border-[#29484b] bg-[#111c1d] animate-pulse"></div>
+                    ))
+                  )}
                 </div>
-              </Card>
-              <Card className="bg-white/10 backdrop-blur-lg border-white/20 p-6">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <ShoppingBag className="h-5 w-5 text-emerald-400" /> 🛍️ Where to Cop
-                </h3>
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {trendData.whereToShop?.map((shop, idx) => (
-                    <Badge key={idx} className="bg-gradient-to-r from-emerald-500/40 to-cyan-500/40 text-white border-emerald-300/50 px-4 py-2 text-sm font-semibold">
-                      {shop}
-                    </Badge>
-                  ))}
-                </div>
-                <p className="text-purple-200 text-sm">
-                  💰 Price Range: <span className="font-bold text-white">{trendData.priceRange}</span>
+                
+                <p className="text-sm text-[#91a3a3] mt-auto">
+                  Key streetwear trends shaping the culture right now in {city}.
                 </p>
-              </Card>
-            </div>
+              </div>
 
-            {/* Disclaimer */}
-            <div className="text-center py-4 border-t border-white/10">
-              <p className="text-white/40 text-sm italic flex items-center justify-center gap-2">
-                <span>⚠️</span>
-                Note: The trend analyzer uses AI approximations and may not be 100% accurate. Fashion is subjective—rock your own style!
-              </p>
+              {/* Box 3: Keep what feels like you */}
+              <div className="bg-[#0a1518] border border-[#29484b] rounded-3xl p-6 lg:p-8 flex flex-col">
+                 <h2 className="text-xl font-serif text-white mb-6">Keep what feels like you</h2>
+                 
+                 <div className="space-y-4 mb-8">
+                   {trendData?.styleVibe.map((vibe, i) => (
+                     <motion.div 
+                       initial={{ opacity: 0, x: 10 }}
+                       animate={{ opacity: 1, x: 0 }}
+                       transition={{ delay: i * 0.15 }}
+                       key={i} 
+                       className="flex gap-3 items-start"
+                     >
+                       <CheckCircle2 className="w-5 h-5 text-[#86e6d8] shrink-0 mt-0.5" />
+                       <p className="text-sm text-[#dce8e1] leading-relaxed">{vibe}</p>
+                     </motion.div>
+                   ))}
+                   {!trendData && !isAnalyzing && (
+                      <div className="text-[#91a3a3] text-sm py-2">Waiting for analysis...</div>
+                   )}
+                 </div>
+
+                 <div className="mt-auto text-center md:text-left">
+                   <p className="text-[#86e6d8] font-medium text-sm">Trends come and go.<br/>Your style is forever.</p>
+                 </div>
+              </div>
+
             </div>
-          </motion.div>
-        )}
-        </AnimatePresence>
-        {!showResults && !isAnalyzing && (
-          <div className="text-center text-purple-200 py-12 bg-white/5 backdrop-blur-sm rounded-lg border border-white/10">
-            <TrendingUp className="h-16 w-16 mx-auto mb-4 text-purple-300" />
-            <p className="text-lg mb-2">AI-Powered Trend Analysis</p>
-            <p className="text-sm text-purple-300">Select style and city, optionally upload an outfit image, then click "Analyze Trends with AI"</p>
           </div>
-        )}
+          
+        </div>
       </div>
     </div>
   );
