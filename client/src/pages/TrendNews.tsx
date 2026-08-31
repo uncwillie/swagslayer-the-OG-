@@ -1,499 +1,298 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useToast } from "@/components/ui/use-toast";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, TrendingUp, Shirt, ArrowRight, Loader2, Search, Clock, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { 
-  Newspaper, TrendingUp, Share2, Sparkles, 
-  CalendarIcon, Plus, X, Settings, Loader2, ShoppingBag
-} from "lucide-react";
-import { format, subDays, subMonths } from "date-fns";
-import CountrySelector from "@/components/CountrySelector";
-import { cn } from "@/lib/utils";
-import type { CountryCode } from "@/lib/countrySlang";
+import { useToast } from "@/components/ui/use-toast";
+import { brandListFromProfile, useAuth } from "@/contexts/AuthContext";
 
-interface TrendItem {
-  name: string;
-  trendScore: number;
+type StoryCategory = "all" | "drops" | "runway" | "pricing" | "culture" | "popular" | "general";
+
+type Story = {
+  category: Exclude<StoryCategory, "all">;
+  title: string;
   description: string;
-  imageUrl?: string;
-  whereToShop: { name: string; link: string; price: string }[];
-}
+  imageUrl: string;
+  icon: "chart" | "jacket";
+  styleTags?: string[];
+};
 
-interface BrandNewsItem {
-  brand: string;
-  headline: string;
-  slangSummary: string;
-  cleanSummary: string;
-  type: "drop" | "collab" | "sale" | "news";
-}
+const FILTERS: { id: StoryCategory; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "drops", label: "Drops" },
+  { id: "runway", label: "Runway" },
+  { id: "pricing", label: "Pricing" },
+  { id: "culture", label: "Culture" },
+  { id: "popular", label: "Popular" },
+  { id: "general", label: "General" },
+];
 
-interface TrendNewsData {
-  trends: TrendItem[];
-  brandNews: BrandNewsItem[];
-}
+const TIMELINES = [
+  { id: "24h", label: "Last 24 hours" },
+  { id: "7d", label: "Last 7 days" },
+  { id: "30d", label: "Last 30 days" },
+  { id: "3m", label: "Last 3 months" },
+];
+
+const CURATED_STORIES: Story[] = [
+  {
+    category: "popular",
+    title: "The looks actually winning the streets",
+    description: "What people in your city are wearing on repeat—not runway theory, the real rotation.",
+    imageUrl: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=1400&q=80",
+    icon: "jacket",
+    styleTags: ["streetwear", "utility", "everyday"],
+  },
+  {
+    category: "runway",
+    title: "The return of relaxed tailoring",
+    description: "Soft silhouettes, unstructured shapes, and elevated ease—tailoring dials it down without losing impact.",
+    imageUrl: "https://images.unsplash.com/photo-1617137968427-85924c800a43?auto=format&fit=crop&w=1400&q=80",
+    icon: "chart",
+    styleTags: ["formal", "tailoring", "minimalist"],
+  },
+  {
+    category: "culture",
+    title: "Why utility layers are everywhere",
+    description: "Functional details meet street-ready form. Utility isn't a trend—it's the new standard.",
+    imageUrl: "https://images.unsplash.com/photo-1520975954732-57dd22299614?auto=format&fit=crop&w=1400&q=80",
+    icon: "jacket",
+    styleTags: ["utility", "streetwear", "workwear"],
+  },
+  {
+    category: "drops",
+    title: "Quiet luxury sneakers hit the street",
+    description: "Muted runners and tonal leather are replacing loud collabs as the daily flex.",
+    imageUrl: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=1400&q=80",
+    icon: "chart",
+    styleTags: ["sneakers", "athleisure", "minimalist"],
+  },
+  {
+    category: "pricing",
+    title: "Where elevated basics actually cost less",
+    description: "Mid-tier labels are cutting prices on heavyweight tees and wide trousers without watering down the cut.",
+    imageUrl: "https://images.unsplash.com/photo-1520975916090-3105956dac38?auto=format&fit=crop&w=1400&q=80",
+    icon: "jacket",
+    styleTags: ["everyday", "basics"],
+  },
+  {
+    category: "general",
+    title: "Neutrals with one sharp accent",
+    description: "Charcoal, bone, and olive stay the base worldwide. One metal or color hit is doing all the talking—no brand required.",
+    imageUrl: "https://images.unsplash.com/photo-1618244972963-dbee1a7edc95?auto=format&fit=crop&w=1400&q=80",
+    icon: "chart",
+    styleTags: ["minimalist", "everyday", "general"],
+  },
+];
+
+const StoryIcon = ({ icon }: { icon: Story["icon"] }) => (
+  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#86e6d8] text-[#061114] mb-4">
+    {icon === "jacket" ? <Shirt className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
+  </span>
+);
 
 const TrendNews = () => {
-  const [timePeriod, setTimePeriod] = useState("7d");
-  const [customDateStart, setCustomDateStart] = useState<Date>();
-  const [customDateEnd, setCustomDateEnd] = useState<Date>();
-  const [slangMode, setSlangMode] = useState(true);
-  const [countryCode, setCountryCode] = useState<CountryCode>("NG");
-  const [city, setCity] = useState("Lagos");
-  const [favoriteBrands, setFavoriteBrands] = useState<string[]>(["Nike", "Zara", "Adidas"]);
-  const [newBrand, setNewBrand] = useState("");
-  const [showSettings, setShowSettings] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [trendData, setTrendData] = useState<TrendNewsData | null>(null);
   const { toast } = useToast();
+  const { profile } = useAuth();
+  const city = profile?.city || "your city";
+  const brands = brandListFromProfile(profile);
 
-  useEffect(() => {
-    loadUserProfile();
-  }, []);
+  const [filter, setFilter] = useState<StoryCategory>("all");
+  const [timeline, setTimeline] = useState("7d");
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [styleQuery, setStyleQuery] = useState("");
+  const [stories, setStories] = useState<Story[]>(CURATED_STORIES);
+  const [activeStory, setActiveStory] = useState<Story | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const loadUserProfile = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+  const timelineLabel = TIMELINES.find((t) => t.id === timeline)?.label || "Last 7 days";
 
-    const { data: profile } = await supabase
-      .from("user_profiles")
-      .select("*")
-      .eq("user_id", user.id)
-      .single();
+  const visible = useMemo(() => {
+    const q = styleQuery.trim().toLowerCase();
+    return stories.filter((s) => {
+      const matchesFilter = filter === "all" ? true : s.category === filter;
+      const matchesStyle =
+        !q ||
+        s.title.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        s.styleTags?.some((tag) => tag.includes(q));
+      return matchesFilter && matchesStyle;
+    });
+  }, [filter, stories, styleQuery]);
 
-    if (profile) {
-      setCity(profile.city || "Lagos");
-      setCountryCode((profile.country_code || "NG") as CountryCode);
-      setFavoriteBrands(profile.favorite_brands || ["Nike", "Zara", "Adidas"]);
-    }
-  };
-
-  const saveUserProfile = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { error } = await supabase
-      .from("user_profiles")
-      .upsert({
-        user_id: user.id,
-        city,
-        country_code: countryCode,
-        favorite_brands: favoriteBrands,
-      }, { onConflict: "user_id" });
-
-    if (!error) {
-      toast({ title: "Profile saved!" });
-    }
-  };
-
-  const getDateRange = () => {
-    const now = new Date();
-    switch (timePeriod) {
-      case "24h": return { start: subDays(now, 1), end: now };
-      case "7d": return { start: subDays(now, 7), end: now };
-      case "30d": return { start: subDays(now, 30), end: now };
-      case "3m": return { start: subMonths(now, 3), end: now };
-      case "custom": return { start: customDateStart, end: customDateEnd };
-      default: return { start: subDays(now, 7), end: now };
-    }
-  };
-
-  const fetchTrendNews = async () => {
+  const fetchFresh = async () => {
     setLoading(true);
     try {
-      const dateRange = getDateRange();
       const { data, error } = await supabase.functions.invoke("trend-news", {
         body: {
-          city,
-          countryCode,
-          favoriteBrands,
-          timePeriod: {
-            start: dateRange.start?.toISOString(),
-            end: dateRange.end?.toISOString(),
-            label: timePeriod
-          },
-          slangMode
-        }
+          city: profile?.city,
+          countryCode: profile?.country_code || "NG",
+          slangMode: false,
+          timeline,
+          style: styleQuery,
+          filter,
+          brands,
+        },
       });
-
       if (error) throw error;
-      setTrendData(data);
-    } catch (err) {
-      console.error("Error fetching trend news:", err);
-      toast({ 
-        title: "Error loading trends", 
-        description: "Please try again",
-        variant: "destructive"
-      });
+      if (data?.stories?.length) {
+        setStories(
+          data.stories.map((s: any) => ({
+            category: s.category || "general",
+            title: s.title || s.name,
+            description: s.description,
+            imageUrl: s.imageUrl,
+            icon: s.icon === "jacket" ? "jacket" : "chart",
+            styleTags: s.styleTags || [],
+          }))
+        );
+      }
+    } catch {
+      toast({ title: "Showing curated feed", description: "Live stories unavailable right now." });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleShare = async (item: TrendItem | BrandNewsItem) => {
-    const text = "name" in item 
-      ? `Check out ${item.name} trending at ${item.trendScore}%! 🔥` 
-      : `${item.brand}: ${slangMode ? item.slangSummary : item.cleanSummary}`;
-    
-    if (navigator.share) {
-      await navigator.share({ text, url: window.location.href });
-    } else {
-      await navigator.clipboard.writeText(text);
-      toast({ title: "Copied to clipboard!" });
-    }
-  };
-
-  const addBrand = () => {
-    if (newBrand && !favoriteBrands.includes(newBrand)) {
-      setFavoriteBrands([...favoriteBrands, newBrand]);
-      setNewBrand("");
-    }
-  };
-
-  const removeBrand = (brand: string) => {
-    setFavoriteBrands(favoriteBrands.filter(b => b !== brand));
-  };
-
-  const getNewsTypeBadge = (type: string) => {
-    const styles: Record<string, string> = {
-      drop: "bg-primary/20 text-primary",
-      collab: "bg-accent/20 text-accent-foreground",
-      sale: "bg-green-500/20 text-green-600",
-      news: "bg-muted text-muted-foreground"
-    };
-    return styles[type] || styles.news;
-  };
+  useEffect(() => {
+    fetchFresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeline, filter, profile?.city]);
 
   return (
-    <div className="flex-1 w-full min-h-[calc(100vh-80px)] bg-[#060b0c] text-[#f4f8f6] p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-[#86e6d8]/10 rounded-xl">
-              <Newspaper className="h-8 w-8 text-[#86e6d8]" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-[#f4f8f6]">Trend News</h1>
-              <p className="text-[#879493]">What's hot in {city} right now</p>
-            </div>
+    <div className="min-h-screen bg-[#061114] text-[#dce8e1] p-4 lg:p-8 font-sans">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-5">
+          <div>
+            <h1 className="text-4xl md:text-[2.75rem] font-serif text-white mb-2 tracking-tight">Trend News</h1>
+            <p className="text-[#91a3a3] flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" />
+              Curated for {city}
+              {brands.length ? ` · ${brands.join(", ")}` : ""}
+            </p>
           </div>
-          
-          <Button 
-            variant="outline" 
-            onClick={() => setShowSettings(!showSettings)}
-            className="flex items-center gap-2 bg-[#111c1d] border-[#29484b] text-[#f4f8f6] hover:bg-[#29484b] hover:text-[#f4f8f6]"
-          >
-            <Settings className="h-4 w-4" />
-            Settings
-          </Button>
-        </div>
 
-        {/* Settings Panel */}
-        {showSettings && (
-          <Card className="bg-[#0b1213] border-[#29484b] shadow-xl">
-            <CardHeader>
-              <CardTitle className="text-lg text-[#f4f8f6]">Personalize Your Feed</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
-                {/* City & Country */}
-                <div className="space-y-3">
-                  <Label className="text-[#f4f8f6]">Your City</Label>
-                  <Input 
-                    value={city} 
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g., Lagos, Port Harcourt"
-                    className="bg-[#111c1d] border-[#29484b] text-white focus-visible:ring-[#86e6d8] focus-visible:border-[#86e6d8] placeholder:text-[#879493]"
-                  />
-                  <CountrySelector 
-                    value={countryCode} 
-                    onChange={setCountryCode} 
-                  />
-                </div>
-
-                {/* Favorite Brands */}
-                <div className="space-y-3">
-                  <Label className="text-[#f4f8f6]">Favorite Brands</Label>
-                  <div className="flex gap-2">
-                    <Input 
-                      value={newBrand}
-                      onChange={(e) => setNewBrand(e.target.value)}
-                      placeholder="Add a brand..."
-                      onKeyPress={(e) => e.key === "Enter" && addBrand()}
-                      className="bg-[#111c1d] border-[#29484b] text-white focus-visible:ring-[#86e6d8] focus-visible:border-[#86e6d8] placeholder:text-[#879493]"
-                    />
-                    <Button onClick={addBrand} size="icon" className="bg-[#86e6d8] text-[#060b0c] hover:bg-[#61d6c7]">
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {favoriteBrands.map((brand) => (
-                      <Badge 
-                        key={brand} 
-                        variant="secondary"
-                        className="flex items-center gap-1 px-3 py-1 bg-[#111c1d] text-[#f4f8f6] border border-[#29484b]"
-                      >
-                        {brand}
-                        <X 
-                          className="h-3 w-3 cursor-pointer hover:text-red-400" 
-                          onClick={() => removeBrand(brand)}
-                        />
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <Button onClick={saveUserProfile} className="w-full md:w-auto bg-[#86e6d8] text-[#060b0c] hover:bg-[#61d6c7] font-bold">
-                Save Preferences
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Filters Bar */}
-        <Card className="bg-[#0b1213] border-[#29484b] shadow-xl">
-          <CardContent className="py-4">
-            <div className="flex flex-wrap items-center gap-4">
-              {/* Time Period */}
-              <div className="flex items-center gap-2">
-                <CalendarIcon className="h-4 w-4 text-[#879493]" />
-                <Select value={timePeriod} onValueChange={setTimePeriod}>
-                  <SelectTrigger className="w-40 bg-[#111c1d] border-[#29484b] text-[#f4f8f6] focus:ring-[#86e6d8]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-[#0b1213] border-[#29484b] text-[#f4f8f6]">
-                    <SelectItem value="24h">Last 24 hours</SelectItem>
-                    <SelectItem value="7d">Last 7 days</SelectItem>
-                    <SelectItem value="30d">Last 30 days</SelectItem>
-                    <SelectItem value="3m">Last 3 months</SelectItem>
-                    <SelectItem value="custom">Custom range</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Custom Date Range */}
-              {timePeriod === "custom" && (
-                <div className="flex items-center gap-2">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="bg-[#111c1d] border-[#29484b] text-[#f4f8f6]">
-                        {customDateStart ? format(customDateStart, "PPP") : "Start date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 bg-[#0b1213] border-[#29484b] text-[#f4f8f6]">
-                      <Calendar
-                        mode="single"
-                        selected={customDateStart}
-                        onSelect={setCustomDateStart}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <span className="text-[#879493]">to</span>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="bg-[#111c1d] border-[#29484b] text-[#f4f8f6]">
-                        {customDateEnd ? format(customDateEnd, "PPP") : "End date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 bg-[#0b1213] border-[#29484b] text-[#f4f8f6]">
-                      <Calendar
-                        mode="single"
-                        selected={customDateEnd}
-                        onSelect={setCustomDateEnd}
-                      />
-                    </PopoverContent>
-                  </Popover>
+          <div className="flex items-center gap-3 flex-wrap w-full lg:w-auto">
+            <div className="relative">
+              <button
+                onClick={() => setShowTimeline(!showTimeline)}
+                className="flex items-center justify-between gap-3 bg-[#0a1518] border border-[#29484b] hover:border-[#86e6d8]/50 rounded-xl px-4 h-12 min-w-[180px]"
+              >
+                <span className="flex items-center gap-2 text-[#dce8e1]">
+                  <Clock className="w-4 h-4 text-[#91a3a3]" />
+                  {timelineLabel}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#91a3a3]" />
+              </button>
+              {showTimeline && (
+                <div className="absolute top-full mt-2 right-0 w-full bg-[#0a1518] border border-[#29484b] rounded-xl p-2 z-50 shadow-xl">
+                  {TIMELINES.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => { setTimeline(opt.id); setShowTimeline(false); }}
+                      className="w-full text-left px-3 py-2 text-sm text-[#dce8e1] hover:bg-[#111c1d] rounded-lg"
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               )}
-
-              {/* Slang Toggle */}
-              <div className="flex items-center gap-2 ml-auto">
-                <Label htmlFor="slang-toggle" className="text-sm text-[#f4f8f6]">
-                  Slang Mode
-                </Label>
-                <Switch
-                  id="slang-toggle"
-                  checked={slangMode}
-                  onCheckedChange={setSlangMode}
-                  className="data-[state=checked]:bg-[#86e6d8]"
-                />
-              </div>
-
-              {/* Fetch Button */}
-              <Button onClick={fetchTrendNews} disabled={loading} className="bg-[#86e6d8] text-[#060b0c] hover:bg-[#61d6c7] font-bold">
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Loading...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    Get Trends
-                  </>
-                )}
-              </Button>
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Loading State */}
-        {loading && (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <Card key={i} className="bg-[#0b1213] border-[#29484b]">
-                <Skeleton className="aspect-[4/5] w-full bg-[#111c1d]" />
-                <CardContent className="space-y-3 pt-4">
-                  <Skeleton className="h-6 w-3/4 bg-[#111c1d]" />
-                  <Skeleton className="h-4 w-full bg-[#111c1d]" />
-                  <Skeleton className="h-4 w-1/2 bg-[#111c1d]" />
-                </CardContent>
-              </Card>
+            <label className="flex items-center gap-2 bg-[#0a1518] border border-[#29484b] rounded-xl px-4 h-12 flex-1 min-w-[220px] focus-within:border-[#86e6d8]/50">
+              <Search className="w-4 h-4 text-[#91a3a3] shrink-0" />
+              <input
+                value={styleQuery}
+                onChange={(e) => setStyleQuery(e.target.value)}
+                placeholder="Search a fashion style…"
+                className="bg-transparent outline-none text-sm text-[#dce8e1] placeholder:text-[#91a3a3] w-full"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar mb-8">
+          {FILTERS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setFilter(tab.id)}
+              title={
+                tab.id === "popular"
+                  ? `Trends reigning in ${city}`
+                  : tab.id === "general"
+                    ? "General fashion news, not just your brands"
+                    : undefined
+              }
+              className={`px-4 h-10 rounded-xl text-sm font-medium shrink-0 border transition-colors ${
+                filter === tab.id
+                  ? "bg-[#111c1d] border-[#86e6d8]/60 text-white"
+                  : "bg-transparent border-[#29484b] text-[#91a3a3] hover:text-white hover:border-[#86e6d8]/40"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+          <button
+            onClick={fetchFresh}
+            disabled={loading}
+            className="ml-auto px-4 h-10 rounded-xl text-sm border border-[#29484b] text-[#91a3a3] hover:text-white shrink-0"
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Refresh"}
+          </button>
+        </div>
+
+        {visible.length === 0 ? (
+          <p className="text-[#91a3a3] py-16 text-center">No stories in this lane yet. Try another style or timeline.</p>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-6">
+            {visible.map((story) => (
+              <article
+                key={story.title}
+                className="bg-[#0a1518] border border-[#29484b] rounded-[22px] overflow-hidden group hover:border-[#86e6d8]/35 transition-colors"
+              >
+                <div className="aspect-[16/10] overflow-hidden bg-[#111c1d]">
+                  <img
+                    src={story.imageUrl}
+                    alt={story.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                </div>
+                <div className="p-6 md:p-7">
+                  <StoryIcon icon={story.icon} />
+                  <h2 className="text-[1.65rem] leading-tight font-serif text-white mb-3">{story.title}</h2>
+                  <p className="text-[#91a3a3] text-[15px] leading-relaxed mb-5">{story.description}</p>
+                  <button
+                    onClick={() => setActiveStory(story)}
+                    className="inline-flex items-center gap-2 text-[#86e6d8] text-sm font-medium hover:text-white transition-colors"
+                  >
+                    Read story <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         )}
-
-        {/* Trend Items Grid */}
-        {!loading && trendData?.trends && trendData.trends.length > 0 && (
-          <section>
-            <h2 className="text-2xl font-bold text-[#f4f8f6] mb-4 flex items-center gap-2">
-              <TrendingUp className="h-6 w-6 text-[#86e6d8]" />
-              Trending in {city}
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {trendData.trends.map((trend, index) => (
-                <Card 
-                  key={index} 
-                  className="bg-[#0b1213] border-[#29484b] overflow-hidden group hover:shadow-[0_10px_30px_rgba(134,230,216,0.1)] hover:border-[#86e6d8]/50 transition-all hover:-translate-y-1"
-                >
-                  {trend.imageUrl && (
-                    <div className="aspect-[4/5] overflow-hidden bg-[#111c1d]">
-                      <img 
-                        src={trend.imageUrl} 
-                        alt={trend.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        referrerPolicy="no-referrer"
-                      />
-                    </div>
-                  )}
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <h3 className="font-bold text-[#f4f8f6]">{trend.name}</h3>
-                      <Badge className="bg-[#86e6d8]/20 text-[#86e6d8] font-bold border-none">
-                        {trend.trendScore}%
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-[#879493]">{trend.description}</p>
-                    
-                    {/* Where to Shop */}
-                    {trend.whereToShop && trend.whereToShop.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-1 text-xs text-[#879493]">
-                          <ShoppingBag className="h-3 w-3" />
-                          Where to cop:
-                        </div>
-                        {trend.whereToShop.map((shop, i) => (
-                          <a
-                            key={i}
-                            href={shop.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between text-sm p-2 bg-[#111c1d] rounded-lg hover:bg-[#29484b]/50 transition-colors border border-[#29484b]"
-                          >
-                            <span className="font-medium text-[#f4f8f6]">{shop.name}</span>
-                            <span className="text-[#86e6d8] font-bold">{shop.price}</span>
-                          </a>
-                        ))}
-                      </div>
-                    )}
-
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => handleShare(trend)}
-                      className="w-full text-[#879493] hover:text-[#86e6d8] hover:bg-[#86e6d8]/10"
-                    >
-                      <Share2 className="mr-2 h-4 w-4" />
-                      Share
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Brand News Section */}
-        {!loading && trendData?.brandNews && trendData.brandNews.length > 0 && (
-          <section>
-            <h2 className="text-2xl font-bold text-[#f4f8f6] mb-4 flex items-center gap-2">
-              <Newspaper className="h-6 w-6 text-[#86e6d8]" />
-              Brand Updates
-            </h2>
-            <div className="space-y-4">
-              {trendData.brandNews.map((news, index) => (
-                <Card 
-                  key={index}
-                  className="bg-[#0b1213] border-[#29484b] hover:border-[#86e6d8]/50 transition-colors"
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 space-y-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-lg text-[#f4f8f6]">{news.brand}</span>
-                          <Badge className={news.type === "sale" ? "bg-green-500/20 text-green-400" : "bg-[#86e6d8]/20 text-[#86e6d8]"}>
-                            {news.type.charAt(0).toUpperCase() + news.type.slice(1)}
-                          </Badge>
-                        </div>
-                        <h3 className="font-semibold text-[#f4f8f6]">{news.headline}</h3>
-                        <p className="text-[#879493]">
-                          {slangMode ? news.slangSummary : news.cleanSummary}
-                        </p>
-                      </div>
-                      <Button 
-                        variant="ghost" 
-                        size="icon"
-                        onClick={() => handleShare(news)}
-                        className="text-[#879493] hover:text-[#86e6d8] hover:bg-[#86e6d8]/10"
-                      >
-                        <Share2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Empty State */}
-        {!loading && !trendData && (
-          <Card className="bg-[#0b1213] border-[#29484b]">
-            <CardContent className="py-16 text-center">
-              <Sparkles className="h-16 w-16 mx-auto text-[#86e6d8]/40 mb-4" />
-              <h3 className="text-xl font-bold text-[#f4f8f6] mb-2">Ready to see what's trending?</h3>
-              <p className="text-[#879493] mb-6">
-                Select a time period and click "Get Trends" to discover the hottest styles in {city}
-              </p>
-              <Button onClick={fetchTrendNews} className="bg-[#86e6d8] text-[#060b0c] hover:bg-[#61d6c7] font-bold">
-                <Sparkles className="mr-2 h-4 w-4" />
-                Get Trends
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
       </div>
+
+      {activeStory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={() => setActiveStory(null)}>
+          <div
+            className="max-w-xl w-full bg-[#0a1518] border border-[#29484b] rounded-3xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img src={activeStory.imageUrl} alt="" className="w-full h-56 object-cover" />
+            <div className="p-6">
+              <StoryIcon icon={activeStory.icon} />
+              <h2 className="text-2xl font-serif text-white mb-3">{activeStory.title}</h2>
+              <p className="text-[#91a3a3] leading-relaxed mb-6">{activeStory.description}</p>
+              <button
+                onClick={() => setActiveStory(null)}
+                className="px-4 h-10 rounded-xl bg-[#86e6d8] text-[#061114] font-medium"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

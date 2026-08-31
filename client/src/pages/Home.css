@@ -83,18 +83,58 @@
 }
 .swag-landing .nav-icon { width: 25px; height: 25px; flex: 0 0 25px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .swag-landing .nav-link span:last-child { font-size: 15px; letter-spacing: .01em; }
-.swag-landing .profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.swag-landing .profile-wrap {
+  position: relative;
   margin-top: auto;
   padding: 17px 7px 1px;
   border-top: 1px solid var(--line);
 }
+.swag-landing .profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
 .swag-landing .avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,.18); background: #202a2b; }
 .swag-landing .profile-name { font-size: 13px; font-weight: 650; }
 .swag-landing .profile-sub { margin-top: 2px; font-size: 11px; color: var(--muted); }
-.swag-landing .profile-toggle { margin-left: auto; color: var(--muted); border: 0; background: transparent; }
+.swag-landing .profile-toggle { margin-left: auto; color: var(--muted); border: 0; background: transparent; transition: transform .2s ease; }
+.swag-landing .profile-toggle.open { transform: rotate(180deg); }
+.swag-landing .profile-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0a1518;
+  box-shadow: 0 12px 32px rgba(0,0,0,.4);
+}
+.swag-landing .profile-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #dce8e1;
+  font-size: 13px;
+  cursor: pointer;
+}
+.swag-landing .profile-menu button:hover {
+  background: rgba(134, 230, 216, .08);
+  color: #86e6d8;
+}
 
 .swag-landing .main { width: calc(100% - 234px); max-width: 1520px; padding: 44px 42px 52px; margin: 0 auto; }
 .swag-landing .mobile-bar { display: none; }
@@ -210,8 +250,9 @@
   .swag-landing .brand::before { content: "S"; font: 400 38px/1 var(--serif); }
   .swag-landing .brand sup { display: none; }
   .swag-landing .nav-link { justify-content: center; padding: 0; }
-  .swag-landing .nav-link span:last-child, .swag-landing .profile-copy, .swag-landing .profile-toggle { display: none; }
+  .swag-landing .nav-link span:last-child, .swag-landing .profile-copy { display: none; }
   .swag-landing .profile { justify-content: center; padding-inline: 0; }
+  .swag-landing .profile-menu { left: 0; min-width: 140px; }
   .swag-landing .main { width: calc(100% - 82px); }
   .swag-landing .hero-grid { grid-template-columns: 1fr; }
   .swag-landing .why-card { min-height: auto; }

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import heroImage from '../assets/images/swagslayer_hero_confused_to_confident.png';
+import neonBg from '../assets/images/neon_swag_bg_1788084943282.jpg';
+import itemLabels from '../assets/images/swagslayer_hero_item_labels_fixed.png';
 import './Landing.css';
 
 export default function Landing() {
@@ -165,7 +167,7 @@ export default function Landing() {
               <p>Upload a fit. Our AI scans your look, rates it, and gives you actionable advice. We check color harmony, proportion balance, and silhouette to explain exactly why an outfit works or how to fix it.</p>
               
               <div className="preview mt-8 rounded-xl overflow-hidden border border-[#4b8b89] relative flex-grow min-h-[220px]">
-                <img src="https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=900&q=85" alt="Outfit rating preview" className="w-full h-full object-cover opacity-60 filter saturate-50" />
+                <img src={neonBg} alt="Outfit rating preview" className="w-full h-full object-cover opacity-60 filter saturate-50" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#061114] via-[#061114]/40 to-transparent"></div>
                 <div className="absolute bottom-6 left-6 right-6 flex justify-between items-end">
                    <div>
@@ -213,9 +215,9 @@ export default function Landing() {
               <p>Upload clothes individually. We group by category and algorithmically pair them into capsule wardrobes so you never feel like you have "nothing to wear."</p>
               
               <div className="wardrobe mt-8">
-                <div className="piece one"><img src="https://images.unsplash.com/photo-1548883354-7622d03aca27?auto=format&fit=crop&w=500&q=85" alt="Red knit" /><span>Red knit</span></div>
-                <div className="piece two"><img src="https://images.unsplash.com/photo-1614252235316-8c857d3b4e8b?auto=format&fit=crop&w=500&q=85" alt="Black loafers" /><span>Black loafers</span></div>
-                <div className="piece three"><img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=500&q=85" alt="White tee" /><span>White tee</span></div>
+                <div className="piece one"><img src={itemLabels} alt="Item labels" /><span>Red knit</span></div>
+                <div className="piece two"><img src={itemLabels} alt="Item labels" /><span>Black loafers</span></div>
+                <div className="piece three"><img src={itemLabels} alt="Item labels" /><span>White tee</span></div>
               </div>
               <div className="wardrobe-meta mt-10"><span><b>128</b> items indexed</span></div>
               <button className="cardlink mt-6 justify-center bg-[var(--cyan)] text-[var(--ink)] font-bold border-none hover:opacity-90 py-4 text-sm" onClick={() => navigate('/wardrobe')}>Build my wardrobe <span>→</span></button>

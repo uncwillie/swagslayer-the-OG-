@@ -727,45 +727,50 @@ Provide JSON exactly like this:
         const { style, city, countryCode = "NG", imageData } = body;
         const slangConfig = getCountrySlangConfig(countryCode);
         const mock = {
-          alignment: [
-            { name: "Silhouette", score: 92, feedback: "Relaxed, proportioned, and right on trend." },
-            { name: "Color palette", score: 48, feedback: "Neutral base works—try adding a subtle accent." },
-            { name: "Texture mix", score: 78, feedback: "Great balance of structure and depth." }
+          overallTrendiness: 84,
+          overallFeedback: `This look is reading on-trend for ${style || "everyday"} in ${city || "the city"}—strong silhouette, a few pieces doing the heavy lifting.`,
+          outfitParts: [
+            { name: "Jacket", score: 91, feedback: "Oversized outerwear is the loudest trend signal on this fit." },
+            { name: "Pants", score: 86, feedback: "Relaxed drape matches current proportion trends." },
+            { name: "Footwear", score: 78, feedback: "Chunky sole is working; a cleaner runner would push it higher." },
+            { name: "Accessories", score: 62, feedback: "Keep it minimal—one metal piece would lock the look." }
+          ],
+          shopPlaces: [
+            { name: "SSENSE", area: city || "Global", priceRange: "$$–$$$", why: `Curated ${style || "streetwear"} drops that match this city right now.`, link: "https://www.ssense.com" },
+            { name: "END.", area: city || "Global", priceRange: "$$", why: "Reliable for trending sneakers and outerwear.", link: "https://www.endclothing.com" },
+            { name: "Farfetch", area: city || "Global", priceRange: "$$$", why: "Designer versions of the pieces scoring highest on this fit.", link: "https://www.farfetch.com" }
           ],
           trendingNow: [
             { name: "Oversized outerwear", imageKeyword: "oversized streetwear jacket" },
             { name: "Wide-leg silhouettes", imageKeyword: "wide leg baggy trousers" },
             { name: "Retro sneakers", imageKeyword: "chunky retro sneakers" },
             { name: "Techwear accessories", imageKeyword: "techwear crossbody bag" }
-          ],
-          styleVibe: [
-            "Your style leans confident and timeless.",
-            "You value comfort, fit, and real-world wear.",
-            "Stay true to your lane—refine, don't follow."
           ]
         };
         const prompt = `You are a streetwear trend analyst.
 CRITICAL INSTRUCTION - COUNTRY SLANG & DIALECT (${countryCode}):
 ${slangConfig.prompt}
 Analyze the latest ${style || "everyday streetwear"} trends in ${city || "Global Hubs"}.
-${imageData ? 'The user uploaded an outfit image. Evaluate their alignment with these trends.' : 'The user did not upload an outfit. Base the alignment metrics on a generic strong modern streetwear outfit.'}
+${imageData ? 'The user uploaded an outfit image. Score the overall trendiness of THIS outfit, then score each visible garment/part (jacket, pants, shoes, accessories, etc.).' : 'No outfit photo. Score a strong modern example of this style in this city, still using outfit parts.'}
+Also recommend 3–5 real places (stores or sites) where someone in ${city} can buy trendy ${style} pieces. Prefer shops that actually serve that city.
 Provide JSON exactly like this:
 {
-  "alignment": [
-    { "name": "Silhouette", "score": 92, "feedback": "Feedback in slang" },
-    { "name": "Color palette", "score": 48, "feedback": "Feedback in slang" },
-    { "name": "Texture mix", "score": 78, "feedback": "Feedback in slang" }
+  "overallTrendiness": 84,
+  "overallFeedback": "One or two sentences in slang about how trendy the whole outfit is",
+  "outfitParts": [
+    { "name": "Jacket", "score": 91, "feedback": "Why this part is/isn't trendy" },
+    { "name": "Pants", "score": 86, "feedback": "Why this part is/isn't trendy" },
+    { "name": "Footwear", "score": 78, "feedback": "Why this part is/isn't trendy" },
+    { "name": "Accessories", "score": 62, "feedback": "Why this part is/isn't trendy" }
+  ],
+  "shopPlaces": [
+    { "name": "Store name", "area": "${city}", "priceRange": "$$", "why": "Why it fits this city and ${style}", "link": "https://..." }
   ],
   "trendingNow": [
     { "name": "Trend name 1", "imageKeyword": "search keyword for image 1" },
     { "name": "Trend name 2", "imageKeyword": "search keyword for image 2" },
     { "name": "Trend name 3", "imageKeyword": "search keyword for image 3" },
     { "name": "Trend name 4", "imageKeyword": "search keyword for image 4" }
-  ],
-  "styleVibe": [
-    "Insight 1 about their personal style in slang",
-    "Insight 2 about their style in slang",
-    "Insight 3 about their style in slang"
   ]
 }`;
         return res.json(await invokeGeminiJSON(prompt, mock));
@@ -775,40 +780,50 @@ Provide JSON exactly like this:
         const { city = "Lagos", countryCode = "NG", slangMode = true } = body;
         const slangConfig = getCountrySlangConfig(countryCode);
         const mock = {
-          trends: [
+          stories: [
             {
-              name: "Relaxed Utility Cargoes",
-              trendScore: 94,
-              description: "Technical lightweight ripstop with clean drape.",
-              imageUrl: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=400&q=80",
-              whereToShop: [{ name: "SSENSE", link: "https://ssense.com", price: "$120" }]
+              category: "runway",
+              title: "The return of relaxed tailoring",
+              description: "Soft silhouettes, unstructured shapes, and elevated ease—tailoring dials it down without losing impact.",
+              imageUrl: "https://images.unsplash.com/photo-1617137968427-85924c800a43?w=1200&q=80",
+              icon: "chart"
             },
             {
-              name: "Chunky Retro Runners",
-              trendScore: 91,
-              description: "Silver mesh layered runners dominating street rotation.",
-              imageUrl: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80",
-              whereToShop: [{ name: "Kith", link: "https://kith.com", price: "$140" }]
+              category: "culture",
+              title: "Why utility layers are everywhere",
+              description: "Functional details meet street-ready form. Utility isn't a trend—it's the new standard.",
+              imageUrl: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1200&q=80",
+              icon: "jacket"
+            },
+            {
+              category: "drops",
+              title: "Quiet luxury sneakers hit the street",
+              description: "Muted runners and tonal leather are replacing loud collabs as the daily flex.",
+              imageUrl: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=1200&q=80",
+              icon: "chart"
+            },
+            {
+              category: "pricing",
+              title: "Where to cop elevated basics this week",
+              description: "Mid-tier labels are cutting prices on heavyweight tees and wide trousers without watering down the cut.",
+              imageUrl: "https://images.unsplash.com/photo-1520975954732-57dd22299614?w=1200&q=80",
+              icon: "jacket"
             }
           ],
-          brandNews: [
-            {
-              brand: "Stüssy",
-              headline: "Spring Season Capsule Revealed",
-              slangSummary: "Clean cuts and muted workwear jackets for the season.",
-              cleanSummary: "Stüssy drops its anticipated seasonal outerwear line.",
-              type: "drop"
-            }
-          ]
+          trends: [],
+          brandNews: []
         };
-        const prompt = `You are a fashion journalist and trend researcher.
+        const prompt = `You are a fashion journalist.
 CRITICAL INSTRUCTION - COUNTRY SLANG & DIALECT (${countryCode}):
 ${slangConfig.prompt}
-Provide trend news for ${city}. Return JSON matching:
+Write 4–6 editorial trend stories relevant to ${city}. Categories must be one of: drops, runway, pricing, culture, general.
+Return JSON:
 {
-  "trends": [{ "name": "...", "trendScore": 92, "description": "...", "imageUrl": "...", "whereToShop": [{"name": "...", "link": "...", "price": "..."}] }],
-  "brandNews": [{ "brand": "...", "headline": "...", "slangSummary": "...", "cleanSummary": "...", "type": "drop" }]
-}`;
+  "stories": [
+    { "category": "runway", "title": "Short editorial title", "description": "1–2 sentence lede", "imageUrl": "https://images.unsplash.com/...", "icon": "chart" }
+  ]
+}
+Use real Unsplash fashion photo URLs. Mix categories. ${slangMode ? "Write ledes in slang." : "Write ledes in clean editorial English."}`;
         return res.json(await invokeGeminiJSON(prompt, mock));
       }
 

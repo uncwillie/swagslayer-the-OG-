@@ -16,6 +16,7 @@ import TrendNews from "./pages/TrendNews";
 import SwagCalendar from "./pages/SwagCalendar";
 import WardrobeIntelligence from "./pages/WardrobeIntelligence";
 import Auth from "./pages/Auth";
+import Settings from "./pages/Settings";
 import Navigation from "./components/Navigation";
 import NotFound from "./pages/NotFound";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -46,6 +47,7 @@ const AnimatedRoutes = () => {
           <Route path="/swag-calendar" element={<SwagCalendar />} />
           <Route path="/wardrobe-intelligence" element={<WardrobeIntelligence />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </motion.div>

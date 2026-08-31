@@ -15,7 +15,10 @@ import {
   Loader2,
   AudioLines,
   Mail,
-  Crown
+  Crown,
+  Shirt,
+  Footprints,
+  Gem
 } from "lucide-react";
 import neonBg from "../assets/images/neon_swag_bg_1788084943282.jpg";
 
@@ -24,6 +27,9 @@ const Auth = () => {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
+  const [shoeBrand, setShoeBrand] = useState("");
+  const [clothingBrand, setClothingBrand] = useState("");
+  const [accessoryBrand, setAccessoryBrand] = useState("");
   const [vibe, setVibe] = useState<"slang" | "pro">("slang");
   const { signIn, signUp, loading } = useAuth();
   const { toast } = useToast();
@@ -36,7 +42,11 @@ const Auth = () => {
         await signIn(email, "password123");
         toast({ title: "Welcome back 🎉", description: "Ready to slay some outfits?" });
       } else {
-        await signUp(email, "password123", "US", city);
+        await signUp(email, "password123", "US", city, username, {
+          shoes: shoeBrand,
+          clothes: clothingBrand,
+          accessories: accessoryBrand,
+        });
         toast({ title: "You're in 🎉", description: "Welcome to the fam!" });
       }
       navigate("/home");
@@ -158,6 +168,50 @@ const Auth = () => {
                   <Building2 size={18} className="absolute right-5 top-1/2 -translate-y-1/2 text-[#91a3a3]" />
                 </div>
               </div>
+            )}
+
+            {!isLogin && (
+              <>
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-[#9bc8bb] ml-1">
+                    <Footprints size={14} /> FAVORITE SHOE BRAND
+                  </label>
+                  <input
+                    type="text"
+                    value={shoeBrand}
+                    onChange={(e) => setShoeBrand(e.target.value)}
+                    placeholder="Nike, Adidas, Asics…"
+                    required={!isLogin}
+                    className="w-full bg-[#061114] border border-[#29484b] rounded-2xl py-4 px-5 text-[#dce8e1] font-mono text-sm placeholder:text-[#91a3a3]/50 focus:outline-none focus:ring-1 focus:ring-[#9bc8bb] transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-[#9bc8bb] ml-1">
+                    <Shirt size={14} /> FAVORITE CLOTHING BRAND
+                  </label>
+                  <input
+                    type="text"
+                    value={clothingBrand}
+                    onChange={(e) => setClothingBrand(e.target.value)}
+                    placeholder="Zara, Stüssy, Fear of God…"
+                    required={!isLogin}
+                    className="w-full bg-[#061114] border border-[#29484b] rounded-2xl py-4 px-5 text-[#dce8e1] font-mono text-sm placeholder:text-[#91a3a3]/50 focus:outline-none focus:ring-1 focus:ring-[#9bc8bb] transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-[#9bc8bb] ml-1">
+                    <Gem size={14} /> FAVORITE ACCESSORY BRAND
+                  </label>
+                  <input
+                    type="text"
+                    value={accessoryBrand}
+                    onChange={(e) => setAccessoryBrand(e.target.value)}
+                    placeholder="Casio, Chrome Hearts…"
+                    required={!isLogin}
+                    className="w-full bg-[#061114] border border-[#29484b] rounded-2xl py-4 px-5 text-[#dce8e1] font-mono text-sm placeholder:text-[#91a3a3]/50 focus:outline-none focus:ring-1 focus:ring-[#9bc8bb] transition-all"
+                  />
+                </div>
+              </>
             )}
 
             {/* Vibe Check */}

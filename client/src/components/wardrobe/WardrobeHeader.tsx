@@ -69,14 +69,14 @@ const WardrobeHeader = ({
           <CountrySelector value={countryCode} onChange={setCountryCode} />
         </div>
 
-        {/* Smart Matches Button */}
+        {/* Smart Combinations Button */}
         <Button
           onClick={onSmartMatches}
           disabled={isGenerating}
-          className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600"
+          className="bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-600 hover:to-teal-600"
         >
           <Sparkles className="mr-2 h-4 w-4" />
-          {isGenerating ? "Generating..." : "Smart Matches"}
+          {isGenerating ? "Generating..." : "Smart Combinations"}
         </Button>
       </div>
     </div>

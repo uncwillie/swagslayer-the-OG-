@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Shirt } from "lucide-react";
+import { Upload, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import WardrobeHeader from "@/components/wardrobe/WardrobeHeader";
 import WardrobeFilters from "@/components/wardrobe/WardrobeFilters";
@@ -21,6 +21,13 @@ const Wardrobe = () => {
   const [isGeneratingMatches, setIsGeneratingMatches] = useState(false);
   const [showMatchesModal, setShowMatchesModal] = useState(false);
   const [outfitMatches, setOutfitMatches] = useState<OutfitMatch[]>([]);
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
+    outerwear: true,
+    tops: true,
+    bottoms: true,
+    shoes: true,
+    accessories: true
+  });
   const { toast } = useToast();
   const navigate = useNavigate();
   
@@ -71,6 +78,36 @@ const Wardrobe = () => {
       return matchesSearch && matchesCategory && matchesColor;
     });
   }, [items, searchQuery, categoryFilter, colorFilter]);
+
+  // Group items by category for display
+  const groupedItems = useMemo(() => {
+    const grouped: Record<string, WardrobeItem[]> = {};
+    const order = ['outerwear', 'tops', 'bottoms', 'shoes', 'footwear', 'accessories'];
+    const categoryMap: Record<string, string> = {
+      'shoes': 'shoes',
+      'footwear': 'shoes',
+      'sneakers': 'shoes'
+    };
+    
+    filteredItems.forEach(item => {
+      let category = (item.category || 'outerwear').toLowerCase();
+      // Map footwear to shoes for consistent grouping
+      if (category === 'footwear' || category === 'sneakers') {
+        category = 'shoes';
+      }
+      
+      if (!grouped[category]) {
+        grouped[category] = [];
+      }
+      grouped[category].push(item);
+    });
+    
+    return order.filter(cat => grouped[cat]).map(cat => ({
+      name: cat.charAt(0).toUpperCase() + cat.slice(1),
+      icon: cat,
+      items: grouped[cat]
+    }));
+  }, [filteredItems]);
 
   const handleDelete = async (id: string, imageUrl: string) => {
     try {
@@ -248,39 +285,130 @@ const Wardrobe = () => {
             />
           )
         ) : (
-          <div
-            className={
-              viewMode === "grid"
-                ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
-                : "space-y-3"
-            }
-          >
-            {filteredItems.map((item) => (
-              <WardrobeItemCard
-                key={item.id}
-                item={item}
-                viewMode={viewMode}
-                countryCode={countryCode}
-                onDelete={handleDelete}
-                onWearToday={handleWearToday}
-              />
-            ))}
+          <div className="space-y-6">
+            {groupedItems.map((group) => {
+              const isExpanded = expandedCategories[group.icon] !== false;
+              const categoryName = group.name.charAt(0).toUpperCase() + group.name.slice(1);
+              
+              return (
+                <div key={group.icon} className="border-b border-white/10 pb-6">
+                  {/* Category Header with Expand Arrow */}
+                  <button
+                    onClick={() => setExpandedCategories(prev => ({
+                      ...prev,
+                      [group.icon]: !prev[group.icon]
+                    }))}
+                    className="w-full flex items-center gap-4 mb-6 group hover:opacity-80 transition-opacity"
+                  >
+                    <div className="h-10 w-10 flex items-center justify-center text-teal-400 text-lg">
+                      {group.icon === 'outerwear' && '🧥'}
+                      {group.icon === 'tops' && '👕'}
+                      {group.icon === 'bottoms' && '👖'}
+                      {group.icon === 'shoes' && '👟'}
+                      {group.icon === 'accessories' && '⌚'}
+                    </div>
+                    <h2 className="text-2xl font-serif text-white flex-1 text-left">
+                      {categoryName}
+                    </h2>
+                    <ChevronRight 
+                      className={`h-6 w-6 text-teal-400 transition-transform shrink-0 ${
+                        isExpanded ? 'rotate-90' : ''
+                      }`} 
+                    />
+                  </button>
+
+                  {/* Category Items - Collapsible Grid */}
+                  {isExpanded && (
+                    <div className="w-full">
+                      <div
+                        className={
+                          viewMode === "grid"
+                            ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"
+                            : "space-y-3"
+                        }
+                      >
+                        {group.items.map((item) => (
+                          <WardrobeItemCard
+                            key={item.id}
+                            item={item}
+                            viewMode={viewMode}
+                            countryCode={countryCode}
+                            onDelete={handleDelete}
+                            onWearToday={handleWearToday}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {/* Empty State */}
+        {/* Empty State with Demo Layout */}
         {filteredItems.length === 0 && (
-          <div className="text-center text-purple-200 py-12">
-            <Shirt className="h-16 w-16 mx-auto mb-4 text-purple-300" />
-            <p className="text-lg">
-              {items.length === 0
-                ? "Your wardrobe is empty. Start adding items!"
-                : "No items match your filters"}
-            </p>
+          <div className="space-y-6">
+            {/* Demo structure showing grouped categories */}
+            {['outerwear', 'tops', 'bottoms', 'shoes', 'accessories'].map(category => {
+              const isExpanded = expandedCategories[category] !== false;
+              const categoryName = category.charAt(0).toUpperCase() + category.slice(1);
+              
+              return (
+                <div key={category} className="border-b border-white/10 pb-6">
+                  {/* Category Header with Expand Arrow */}
+                  <button
+                    onClick={() => setExpandedCategories(prev => ({
+                      ...prev,
+                      [category]: !prev[category]
+                    }))}
+                    className="w-full flex items-center gap-4 mb-6 group hover:opacity-80 transition-opacity"
+                  >
+                    <div className="h-10 w-10 flex items-center justify-center text-teal-400 text-lg">
+                      {category === 'outerwear' && '🧥'}
+                      {category === 'tops' && '👕'}
+                      {category === 'bottoms' && '👖'}
+                      {category === 'shoes' && '👟'}
+                      {category === 'accessories' && '⌚'}
+                    </div>
+                    <h2 className="text-2xl font-serif text-white flex-1 text-left">
+                      {categoryName}
+                    </h2>
+                    <ChevronRight 
+                      className={`h-6 w-6 text-teal-400 transition-transform ${
+                        isExpanded ? 'rotate-90' : ''
+                      }`} 
+                    />
+                  </button>
+
+                  {/* Empty placeholder for items */}
+                  {isExpanded && (
+                    <div className="pl-16">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                        <div className="aspect-square bg-white/10 border-2 border-dashed border-white/20 rounded-lg flex items-center justify-center">
+                          <div className="text-center">
+                            <Upload className="h-8 w-8 text-white/40 mx-auto mb-2" />
+                            <p className="text-sm text-white/40">Add items</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            
+            {/* Original empty state message */}
+            <div className="text-center text-purple-200 py-12 mt-8">
+              <Shirt className="h-16 w-16 mx-auto mb-4 text-purple-300" />
+              <p className="text-lg">
+                Your wardrobe is empty. Start adding items!
+              </p>
+            </div>
           </div>
         )}
 
-        {/* Smart Matches Modal */}
+        {/* Smart Combinations Modal */}
         <SmartMatchesModal
           open={showMatchesModal}
           onClose={() => setShowMatchesModal(false)}

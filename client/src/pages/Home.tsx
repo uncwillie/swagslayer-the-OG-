@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import heroImage from '../assets/images/swagslayer_hero_confused_to_confident.png';
+import { useAuth } from '@/contexts/AuthContext';
 
 const DEFAULT_PLACEHOLDER_OUTFIT = {
   name: "Rain-ready layers",
@@ -16,6 +17,8 @@ const DEFAULT_PLACEHOLDER_OUTFIT = {
 const DEFAULT_WEATHER = { temp: 16, description: "Light rain", feels_like: 15 };
 
 export default function Home() {
+  const { user } = useAuth();
+  const displayName = user?.username || user?.email?.split('@')[0] || 'Alex';
   const [toastText, setToastText] = useState<string | null>(null);
   const [outfitLoading, setOutfitLoading] = useState(false);
   
@@ -176,7 +179,7 @@ export default function Home() {
       <motion.header className="topbar" variants={itemVariants}>
         <div>
           <p className="eyebrow">Your daily style companion</p>
-          <h1>Good morning, Alex.</h1>
+          <h1>Good morning, {displayName}.</h1>
           <p className="lead">Let’s find your fit for today.</p>
         </div>
         <div className="context-actions">
