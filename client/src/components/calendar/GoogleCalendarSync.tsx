@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +10,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+
+import { initializeApp } from 'firebase/app';
+import { getAuth, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import firebaseConfig from '../../../../firebase-applet-config.json';
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+provider.addScope('https://www.googleapis.com/auth/calendar.readonly');
 
 // Google Calendar icon as inline SVG
 const GoogleCalendarIcon = () => (
@@ -25,8 +34,6 @@ type Props = {
   onImportComplete: () => void;
 };
 
-const GOOGLE_CLIENT_ID = ""; // Users need to provide their own
-
 const GoogleCalendarSync = ({ onImportComplete }: Props) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -35,23 +42,24 @@ const GoogleCalendarSync = ({ onImportComplete }: Props) => {
   const [importing, setImporting] = useState(false);
   const { toast } = useToast();
 
-  const handleGoogleAuth = () => {
-    // Use Google's OAuth2 implicit flow
-    const clientId = GOOGLE_CLIENT_ID;
-    if (!clientId) {
+  const handleGoogleAuth = async () => {
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      if (!credential?.accessToken) {
+        throw new Error('Failed to get access token from Google.');
+      }
+      
+      setOpen(true);
+      fetchGoogleEvents(credential.accessToken);
+    } catch (error: any) {
+      console.error('Sign in error:', error);
       toast({
-        title: "Google Calendar not configured",
-        description: "Google OAuth client ID is needed. Contact your admin to set this up.",
+        title: "Google Calendar Sync Failed",
+        description: error.message,
         variant: "destructive",
       });
-      return;
     }
-
-    const redirectUri = window.location.origin + "/swag-calendar";
-    const scope = "https://www.googleapis.com/auth/calendar.readonly";
-    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${encodeURIComponent(scope)}&prompt=consent`;
-
-    window.location.href = authUrl;
   };
 
   const fetchGoogleEvents = async (accessToken: string) => {
@@ -104,31 +112,15 @@ const GoogleCalendarSync = ({ onImportComplete }: Props) => {
     });
   };
 
-  // Check for OAuth callback token in URL hash
-  useState(() => {
-    const hash = window.location.hash;
-    if (hash.includes("access_token=")) {
-      const params = new URLSearchParams(hash.substring(1));
-      const token = params.get("access_token");
-      if (token) {
-        window.history.replaceState(null, "", window.location.pathname);
-        setOpen(true);
-        fetchGoogleEvents(token);
-      }
-    }
-  });
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2" onClick={() => {
-          if (!GOOGLE_CLIENT_ID) {
-            handleGoogleAuth();
-            return;
-          }
+        <Button className="gap-2 bg-[var(--cyan)] text-black hover:bg-[var(--cyan)]/90 h-12 px-6 rounded-xl font-medium text-sm border-none" onClick={(e) => {
+          e.preventDefault();
+          handleGoogleAuth();
         }}>
-          <GoogleCalendarIcon />
-          Sync Google Calendar
+          <RefreshCw className="h-4 w-4" />
+          Sync your google calendar
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto">
@@ -136,27 +128,14 @@ const GoogleCalendarSync = ({ onImportComplete }: Props) => {
           <DialogTitle>Import from Google Calendar</DialogTitle>
         </DialogHeader>
 
-        {!GOOGLE_CLIENT_ID ? (
-          <div className="text-center py-6 space-y-4">
-            <p className="text-muted-foreground">
-              Google Calendar sync requires a Google OAuth client ID to be configured.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              This is a one-time setup. Ask your admin or set up a Google Cloud project with Calendar API enabled.
-            </p>
-          </div>
-        ) : loading ? (
+        {loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="ml-3 text-muted-foreground">Fetching your events...</span>
           </div>
         ) : events.length === 0 ? (
           <div className="text-center py-8 space-y-4">
-            <p className="text-muted-foreground">Connect your Google Calendar to import events.</p>
-            <Button onClick={handleGoogleAuth} className="gap-2">
-              <GoogleCalendarIcon />
-              Connect Google Calendar
-            </Button>
+            <p className="text-muted-foreground">No upcoming events found in your Google Calendar.</p>
           </div>
         ) : (
           <div className="space-y-4">

@@ -843,6 +843,71 @@ Use real Unsplash fashion photo URLs. Mix categories. ${slangMode ? "Write ledes
         return res.json(await invokeGeminiJSON(prompt, mock));
       }
 
+      if (functionName === "store-snap") {
+        const { image, mimeType, countryCode = "NG", wardrobeItems = [] } = body;
+        const slangConfig = getCountrySlangConfig(countryCode);
+        const mock = {
+          fits: true,
+          score: 85,
+          title: "Cop It! 🔥",
+          reason: "This piece perfectly complements your wardrobe. It matches with several items.",
+          matches: ["Black Cargo Pants", "Oversized Graphic Tee"],
+          conflicts: []
+        };
+        const prompt = `You are an expert streetwear stylist and wardrobe analyst for SwagSlayer.
+CRITICAL INSTRUCTION - COUNTRY SLANG & DIALECT (${countryCode}):
+${slangConfig.prompt}
+
+User's current wardrobe items: ${JSON.stringify(wardrobeItems)}
+
+The user has uploaded a photo of a clothing item they are considering buying. 
+Analyze the item in the image and compare it to their existing wardrobe.
+Does it fit their style? Does it clash with their current colors or silhouettes?
+
+Provide a JSON response exactly like this:
+{
+  "fits": true,
+  "score": 85,
+  "title": "Short slang verdict (e.g., Cop It! 🔥)",
+  "reason": "A 1-3 sentence explanation in the chosen slang of why they should or shouldn't buy it.",
+  "matches": ["Name of wardrobe item 1 it matches with", "Name of wardrobe item 2"],
+  "conflicts": ["Name of wardrobe item 1 it clashes with (if any)"]
+}`;
+        if (!process.env.GEMINI_API_KEY) return res.json(mock);
+        
+        try {
+          const base64Data = image.replace(/^data:image\/\w+;base64,/, "");
+          const response = await generateWithGemini({
+            contents: [
+              prompt,
+              {
+                inlineData: {
+                  data: base64Data,
+                  mimeType: mimeType,
+                },
+              },
+            ],
+            config: {
+              responseMimeType: "application/json",
+            },
+          });
+          const resultText = response.text || "{}";
+          let parsedResult: any = {};
+          try {
+            const cleaned = resultText.replace(/```json/g, "").replace(/```/g, "").trim();
+            const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+            parsedResult = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+          } catch (parseErr) {
+            console.warn("Could not parse JSON directly from Gemini text:", resultText, parseErr);
+            parsedResult = mock;
+          }
+          return res.json(parsedResult);
+        } catch (error: any) {
+          console.error("Gemini Store Snap Error:", error);
+          return res.json(mock);
+        }
+      }
+
       // Default fallback
       return res.json({ success: true, data: {} });
     } catch (err: any) {

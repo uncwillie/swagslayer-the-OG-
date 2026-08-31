@@ -65,6 +65,7 @@ export default function Navigation() {
               <div className="flex flex-col ml-[39px] mt-1 gap-1">
                 <Link className={`sub-nav-link ${isPathActive('/rate-swag') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/rate-swag">Rate Swag</Link>
                 <Link className={`sub-nav-link ${isPathActive('/outfit-generator') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/outfit-generator">Outfit Generator</Link>
+                <Link className={`sub-nav-link ${isPathActive('/store-snap') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/store-snap">Store Snap</Link>
               </div>
             )}
           </div>

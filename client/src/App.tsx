@@ -11,6 +11,7 @@ import RateSwag from "./pages/RateSwag";
 import FashionBuddy from "./pages/FashionBuddy";
 import Wardrobe from "./pages/Wardrobe";
 import OutfitGenerator from "./pages/OutfitGenerator";
+import StoreSnap from "./pages/StoreSnap";
 import TrendExplorer from "./pages/TrendExplorer";
 import TrendNews from "./pages/TrendNews";
 import SwagCalendar from "./pages/SwagCalendar";
@@ -42,6 +43,7 @@ const AnimatedRoutes = () => {
           <Route path="/fashion-buddy" element={<FashionBuddy />} />
           <Route path="/wardrobe" element={<Wardrobe />} />
           <Route path="/outfit-generator" element={<OutfitGenerator />} />
+          <Route path="/store-snap" element={<StoreSnap />} />
           <Route path="/trend-explorer" element={<TrendExplorer />} />
           <Route path="/trend-news" element={<TrendNews />} />
           <Route path="/swag-calendar" element={<SwagCalendar />} />

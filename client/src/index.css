@@ -27,10 +27,16 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
+  --color-cyan: #86e6d8;
 }
 
 @layer base {
   :root {
+    --cyan: #86e6d8;
+    --cyan-strong: #a3fff1;
+    --ink: #07100f;
+    --lime: #e0ff4f;
+    
     --radius: 0.5rem;
     --background: 201 100% 13%;
     --foreground: 0 0% 100%;

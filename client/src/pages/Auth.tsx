@@ -26,6 +26,7 @@ const Auth = () => {
   const [isLogin, setIsLogin] = useState(false);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [city, setCity] = useState("");
   const [shoeBrand, setShoeBrand] = useState("");
   const [clothingBrand, setClothingBrand] = useState("");
@@ -39,10 +40,10 @@ const Auth = () => {
     e.preventDefault();
     try {
       if (isLogin) {
-        await signIn(email, "password123");
+        await signIn(email, password);
         toast({ title: "Welcome back 🎉", description: "Ready to slay some outfits?" });
       } else {
-        await signUp(email, "password123", "US", city, username, {
+        await signUp(email, password, "US", city, username, {
           shoes: shoeBrand,
           clothes: clothingBrand,
           accessories: accessoryBrand,
@@ -147,6 +148,24 @@ const Auth = () => {
                   className="w-full bg-[#061114] border border-[#29484b] rounded-2xl py-4 px-5 text-[#dce8e1] font-mono text-sm placeholder:text-[#91a3a3]/50 focus:outline-none focus:ring-1 focus:ring-[#9bc8bb] transition-all"
                 />
                 <Mail size={18} className="absolute right-5 top-1/2 -translate-y-1/2 text-[#91a3a3]" />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-[#9bc8bb] ml-1">
+                <Lock size={14} /> PASSWORD
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  required
+                  className="w-full bg-[#061114] border border-[#29484b] rounded-2xl py-4 px-5 text-[#dce8e1] font-mono text-sm placeholder:text-[#91a3a3]/50 focus:outline-none focus:ring-1 focus:ring-[#9bc8bb] transition-all"
+                />
+                <Lock size={18} className="absolute right-5 top-1/2 -translate-y-1/2 text-[#91a3a3]" />
               </div>
             </div>
 

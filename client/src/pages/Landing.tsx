@@ -4,6 +4,13 @@ import { motion } from 'framer-motion';
 import heroImage from '../assets/images/swagslayer_hero_confused_to_confident.png';
 import neonBg from '../assets/images/neon_swag_bg_1788084943282.jpg';
 import itemLabels from '../assets/images/swagslayer_hero_item_labels_fixed.png';
+import outfitRatingImage from '../assets/images/swagslayer_outfit_rating.png';
+import fashionBuddyImage from '../assets/images/swagslayer_fashion_buddy.png';
+import storeSnapImage from '../assets/images/swagslayer_store_snap.png';
+import digitalWardrobeImage from '../assets/images/swagslayer_digital_wardrobe.png';
+import trendAnalyzerImage from '../assets/images/swagslayer_trend_analyzer.png';
+import trendNewsImage from '../assets/images/swagslayer_trend_news.png';
+import calendarImage from '../assets/images/swagslayer_calendar.png';
 import './Landing.css';
 
 export default function Landing() {
@@ -166,16 +173,8 @@ export default function Landing() {
               <h3>Outfit<br /><em>rating.</em></h3>
               <p>Upload a fit. Our AI scans your look, rates it, and gives you actionable advice. We check color harmony, proportion balance, and silhouette to explain exactly why an outfit works or how to fix it.</p>
               
-              <div className="preview mt-8 rounded-xl overflow-hidden border border-[#4b8b89] relative flex-grow min-h-[220px]">
-                <img src={neonBg} alt="Outfit rating preview" className="w-full h-full object-cover opacity-60 filter saturate-50" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#061114] via-[#061114]/40 to-transparent"></div>
-                <div className="absolute bottom-6 left-6 right-6 flex justify-between items-end">
-                   <div>
-                     <div className="text-xs text-[var(--cyan)] font-bold mb-2">Color harmony: 99%</div>
-                     <div className="text-xs text-[var(--cyan)] font-bold">Proportion balance: 94%</div>
-                   </div>
-                   <div className="text-5xl font-serif text-[var(--lime)]">9.8</div>
-                </div>
+              <div className="mt-8 rounded-xl overflow-hidden border border-[#29484b] relative flex-grow min-h-[220px]">
+                <img src={outfitRatingImage} alt="Outfit rating preview" className="w-full h-full object-cover object-top" />
               </div>
               
               <button className="cardlink mt-6 justify-center bg-[var(--cyan)] text-[var(--ink)] font-bold border-none hover:opacity-90 py-4 text-sm" onClick={() => navigate('/rate')}>Try an outfit scan <span>→</span></button>
@@ -195,6 +194,9 @@ export default function Landing() {
               <div className="cardtop"><span className="idx">03</span><span>📷</span></div>
               <h3>Store<br /><em>snap.</em></h3>
               <p>Shopping IRL? Snap a pic of an item. We'll tell you if it works with your existing wardrobe before you buy.</p>
+              <div className="mt-6 rounded-xl overflow-hidden border border-[#29484b] relative flex-grow">
+                <img src={storeSnapImage} alt="Store snap" className="w-full h-full object-cover object-top" />
+              </div>
             </motion.article>
           </div>
         </section>
@@ -214,10 +216,8 @@ export default function Landing() {
               <h3>Digital<br /><em>wardrobe.</em></h3>
               <p>Upload clothes individually. We group by category and algorithmically pair them into capsule wardrobes so you never feel like you have "nothing to wear."</p>
               
-              <div className="wardrobe mt-8">
-                <div className="piece one"><img src={itemLabels} alt="Item labels" /><span>Red knit</span></div>
-                <div className="piece two"><img src={itemLabels} alt="Item labels" /><span>Black loafers</span></div>
-                <div className="piece three"><img src={itemLabels} alt="Item labels" /><span>White tee</span></div>
+              <div className="mt-8 rounded-xl overflow-hidden border border-[#29484b] relative flex-grow min-h-[220px]">
+                <img src={digitalWardrobeImage} alt="Digital wardrobe preview" className="w-full h-full object-cover object-top" />
               </div>
               <div className="wardrobe-meta mt-10"><span><b>128</b> items indexed</span></div>
               <button className="cardlink mt-6 justify-center bg-[var(--cyan)] text-[var(--ink)] font-bold border-none hover:opacity-90 py-4 text-sm" onClick={() => navigate('/wardrobe')}>Build my wardrobe <span>→</span></button>
@@ -231,9 +231,12 @@ export default function Landing() {
             </motion.article>
             
             <motion.article initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={fadeInUp} className="card">
-              <div className="cardtop"><span className="idx">03</span><span>💼</span></div>
-              <h3>Capsule<br /><em>creation.</em></h3>
-              <p>Traveling? Let SwagSlayer pack for you. We generate 10 outfits from just 5 items based on your destination's weather.</p>
+              <div className="cardtop"><span className="idx">03</span><span>📅</span></div>
+              <h3>Swag<br /><em>calendar.</em></h3>
+              <p>Plan your fits for the week. We generate outfits based on your events and the forecast.</p>
+              <div className="mt-6 rounded-xl overflow-hidden border border-[#29484b] relative flex-grow">
+                <img src={calendarImage} alt="Swag Calendar" className="w-full h-full object-cover object-top" />
+              </div>
             </motion.article>
           </div>
         </section>
@@ -253,11 +256,8 @@ export default function Landing() {
               <h3>Trend<br /><em>analyzer.</em></h3>
               <p>Pick a style and city. We scan your outfit and explain how it aligns with current streetwear movements, ensuring you stay sharp.</p>
               
-              <div className="trend flex-grow">
-                <div className="axis"><span>ELEMENT</span><span>ALIGNMENT</span></div>
-                <div className="trendrow"><span>Silhouette</span><b>92%</b><div className="bars"><i style={{width:'92%'}}></i></div></div>
-                <div className="trendrow"><span>Color Palette</span><b>45%</b><div className="bars"><i style={{width:'45%'}}></i></div></div>
-                <div className="trendrow"><span>Texture Mix</span><b>78%</b><div className="bars"><i style={{width:'78%'}}></i></div></div>
+              <div className="mt-8 rounded-xl overflow-hidden border border-[#29484b] relative flex-grow min-h-[220px]">
+                <img src={trendAnalyzerImage} alt="Trend analyzer preview" className="w-full h-full object-cover object-top" />
               </div>
               <button className="cardlink mt-6 justify-center bg-[var(--cyan)] text-[var(--ink)] font-bold border-none hover:opacity-90 py-4 text-sm" onClick={() => navigate('/trends')}>Explore your style <span>→</span></button>
             </motion.article>
@@ -266,16 +266,17 @@ export default function Landing() {
               <div className="cardtop"><span className="idx">02</span><span>📰</span></div>
               <h3>Trend<br /><em>news.</em></h3>
               <p>Updates on your favorite brands, exclusive drops, and runway shows. Discover the macro cultural overview.</p>
-              <div className="tags mt-6" style={{ flexWrap: 'wrap' }}><span>Drops</span><span>Runway</span><span>Culture</span></div>
+              <div className="mt-6 rounded-xl overflow-hidden border border-[#29484b] relative flex-grow">
+                <img src={trendNewsImage} alt="Trend news" className="w-full h-full object-cover object-top" />
+              </div>
             </motion.article>
             
             <motion.article initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={fadeInUp} className="card" id="assistant">
               <div className="cardtop"><span className="idx">03</span><span>◉</span></div>
               <h3>Fashion<br /><em>buddy.</em></h3>
               <p>Chat anytime to ask for style advice, styling tips, or just to talk fashion.</p>
-              <div className="chat mt-6">
-                <div className="bubble" style={{ marginTop: '0px', padding: '12px' }}>Should I wear a tie?</div>
-                <div className="bubble answer" style={{ marginTop: '8px', padding: '8px' }}><b style={{color:'var(--cyan)'}}>V</b>&nbsp; Skip the tie. Go for a crisp camp collar shirt.</div>
+              <div className="mt-6 rounded-xl overflow-hidden border border-[#29484b] relative flex-grow">
+                <img src={fashionBuddyImage} alt="Fashion buddy chat" className="w-full h-full object-cover object-top" />
               </div>
             </motion.article>
           </div>

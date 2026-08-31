@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, ChevronRight } from "lucide-react";
+import { Upload, ChevronRight, Shirt, Layers, Footprints, Gem } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import WardrobeHeader from "@/components/wardrobe/WardrobeHeader";
 import WardrobeFilters from "@/components/wardrobe/WardrobeFilters";
@@ -301,11 +301,15 @@ const Wardrobe = () => {
                     className="w-full flex items-center gap-4 mb-6 group hover:opacity-80 transition-opacity"
                   >
                     <div className="h-10 w-10 flex items-center justify-center text-teal-400 text-lg">
-                      {group.icon === 'outerwear' && '🧥'}
-                      {group.icon === 'tops' && '👕'}
-                      {group.icon === 'bottoms' && '👖'}
-                      {group.icon === 'shoes' && '👟'}
-                      {group.icon === 'accessories' && '⌚'}
+                      {group.icon === 'outerwear' && <Layers className="w-6 h-6" />}
+                      {group.icon === 'tops' && <Shirt className="w-6 h-6" />}
+                      {group.icon === 'bottoms' && (
+                        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M5 21v-8M19 21v-8M5 13l2-10h10l2 10M5 13h14M12 13v8" />
+                        </svg>
+                      )}
+                      {group.icon === 'shoes' && <Footprints className="w-6 h-6" />}
+                      {group.icon === 'accessories' && <Gem className="w-6 h-6" />}
                     </div>
                     <h2 className="text-2xl font-serif text-white flex-1 text-left">
                       {categoryName}
