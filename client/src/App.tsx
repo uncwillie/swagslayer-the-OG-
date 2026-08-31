@@ -1,3 +1,4 @@
+import './pages/Home.css';
 import React from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,7 +23,6 @@ import ErrorBoundary from "./components/ErrorBoundary";
 
 const AnimatedRoutes = () => {
   const location = useLocation();
-
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -55,15 +55,23 @@ const AnimatedRoutes = () => {
 
 const MainLayout = () => {
   const location = useLocation();
-  const hideNav = location.pathname === "/" || location.pathname === "/home" || location.pathname === "/auth";
+  const hideNav = location.pathname === "/" || location.pathname === "/auth";
+
+  if (hideNav) {
+    return (
+      <AnimatedRoutes />
+    );
+  }
 
   return (
-    <>
-      {!hideNav && <Navigation />}
-      <div className={hideNav ? "pt-0" : "pt-16"}>
-        <AnimatedRoutes />
+    <div className="swag-landing">
+      <div className="app-shell">
+        <Navigation />
+        <main className="main" id="main-content">
+          <AnimatedRoutes />
+        </main>
       </div>
-    </>
+    </div>
   );
 };
 

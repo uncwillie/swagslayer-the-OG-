@@ -39,7 +39,7 @@ const Auth = () => {
         await signUp(email, "password123", "US", city);
         toast({ title: "You're in 🎉", description: "Welcome to the fam!" });
       }
-      navigate("/index");
+      navigate("/home");
     } catch (err: any) {
       toast({
         title: "Error",

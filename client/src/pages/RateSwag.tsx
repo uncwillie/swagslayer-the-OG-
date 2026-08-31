@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Camera, Sparkles, Share2, Zap } from "lucide-react";
+import { Camera, Sparkles, Share2, Zap, Volume2, VolumeX, Radio } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import CountrySelector from "@/components/CountrySelector";
@@ -35,9 +35,50 @@ const Home = () => {
   const [rating, setRating] = useState<{ rating: number; feedback: string; suggestions?: Suggestion[]; improvedImageUrl?: string; noWardrobeMatch?: boolean; vibe?: string; ratingExplanation?: string } | null>(null);
   const [imageUrl, setImageUrl] = useState<string>("");
   const [countryCode, setCountryCode] = useState<CountryCode>('NG');
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  useEffect(() => {
+    return () => {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const handleSpeak = (text: string) => {
+    if (!("speechSynthesis" in window)) {
+      toast({
+        title: "Text-to-speech not supported",
+        description: "Your browser does not support speech synthesis.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const cleanText = text
+      .trim();
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.rate = 1.05;
+    utterance.pitch = 1.0;
+
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
 
   useEffect(() => {
     if (!uploading) { setElapsed(0); return; }
@@ -90,7 +131,7 @@ const Home = () => {
         fetch('/api/gemini/rate-outfit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64Image, mimeType: file.type })
+          body: JSON.stringify({ image: base64Image, mimeType: file.type, countryCode })
         }),
         75000,
         "Analysis took too long (>75s). AI servers may be busy — please try again."
@@ -141,22 +182,22 @@ const Home = () => {
   };
 
   return (
-    <div className="min-h-screen p-6 pt-24">
+    <div className="flex-1 w-full min-h-[calc(100vh-80px)] bg-[#060b0c] text-[#f4f8f6] p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-5xl font-black mb-3 tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-neon-pink via-neon-purple to-neon-cyan">
+          <h1 className="text-4xl md:text-5xl font-black mb-3 tracking-wide text-[#86e6d8]">
             OUTFIT RATING
           </h1>
-          <p className="text-muted-foreground text-xs uppercase tracking-widest">Snap your fit · Get the verdict</p>
+          <p className="text-[#879493] text-xs uppercase tracking-widest">Snap your fit · Get the verdict</p>
         </div>
 
-        <Card className="neon-card p-8 rounded-3xl">
+        <Card className="bg-[#0b1213] border-2 border-[#86e6d8] shadow-[0_0_30px_rgba(134,230,216,0.1)] p-6 md:p-8 rounded-3xl">
           <div className="space-y-6">
             <div className="flex items-center justify-end gap-3">
-              <span className="text-foreground/70 text-sm uppercase tracking-wider">Language:</span>
+              <span className="text-[#879493] text-sm uppercase tracking-wider">Language:</span>
               <CountrySelector value={countryCode} onChange={setCountryCode} />
             </div>
-            <div className="border-2 border-dashed border-neon-pink/40 rounded-2xl p-12 text-center hover:border-neon-pink hover:glow-pink transition-all">
+            <div className="bg-[#000000] border-2 border-dashed border-[#86e6d8]/40 rounded-2xl p-12 text-center hover:border-[#86e6d8] hover:shadow-[0_0_20px_rgba(134,230,216,0.2)] transition-all">
               <input
                 type="file"
                 accept="image/*"
@@ -169,14 +210,14 @@ const Home = () => {
                 htmlFor="outfit-upload"
                 className="cursor-pointer flex flex-col items-center gap-4"
               >
-                <div className="p-5 bg-neon-pink/10 rounded-full glow-pink">
-                  <Camera className="h-12 w-12 text-neon-pink" />
+                <div className="p-5 bg-[#86e6d8]/10 rounded-full shadow-[0_0_15px_rgba(134,230,216,0.2)]">
+                  <Camera className="h-12 w-12 text-[#86e6d8]" />
                 </div>
                 <div>
-                  <p className="text-foreground text-lg font-bold uppercase tracking-wide mb-2">
+                  <p className="text-[#f4f8f6] text-lg font-bold uppercase tracking-wide mb-2">
                     {uploading ? `Analyzing your fit... ${elapsed}s` : "Tap to upload your outfit"}
                   </p>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-[#879493] text-sm">
                     {uploading ? "Vision + scoring + vibe check (8–20s)" : "PNG, JPG up to 10MB"}
                   </p>
                 </div>
@@ -187,12 +228,12 @@ const Home = () => {
               <motion.div 
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="relative rounded-2xl overflow-hidden border border-neon-pink/40 glow-pink"
+                transition={{ duration: 0.5, ease: "easeOut" }}
+                className="relative rounded-2xl overflow-hidden border border-[#86e6d8]/40 shadow-[0_0_20px_rgba(134,230,216,0.1)] bg-black"
               >
-                <div className="absolute top-3 left-3 z-10 flex items-center gap-2 bg-background/70 backdrop-blur px-3 py-1 rounded-full border border-neon-pink/40">
-                  <span className="h-2 w-2 rounded-full bg-neon-pink animate-pulse" />
-                  <span className="text-neon-pink text-[10px] font-bold tracking-widest">FIT CHECK</span>
+                <div className="absolute top-3 left-3 z-10 flex items-center gap-2 bg-[#0b1213]/80 backdrop-blur px-3 py-1 rounded-full border border-[#86e6d8]/40">
+                  <span className="h-2 w-2 rounded-full bg-[#86e6d8] animate-pulse" />
+                  <span className="text-[#86e6d8] text-[10px] font-bold tracking-widest">FIT CHECK</span>
                 </div>
                 {rating && (
                   <>
@@ -200,33 +241,33 @@ const Home = () => {
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.3 }}
-                      className="absolute top-14 left-4 z-10 flex items-center gap-2 bg-background/60 backdrop-blur px-3 py-1.5 rounded-full border border-neon-pink/50"
+                      className="absolute top-14 left-4 z-10 flex items-center gap-2 bg-[#0b1213]/80 backdrop-blur px-3 py-1.5 rounded-full border border-[#86e6d8]/50"
                     >
-                      <span className="text-neon-pink">👑</span>
-                      <span className="text-xs font-bold tracking-wider text-foreground">DRIP KING</span>
+                      <span className="text-[#86e6d8]">👑</span>
+                      <span className="text-xs font-bold tracking-wider text-[#f4f8f6]">DRIP KING</span>
                     </motion.div>
                     <motion.div 
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.3 }}
-                      className="absolute top-14 right-4 z-10 flex items-center gap-2 bg-background/60 backdrop-blur px-3 py-1.5 rounded-full border border-neon-cyan/50"
+                      className="absolute top-14 right-4 z-10 flex items-center gap-2 bg-[#0b1213]/80 backdrop-blur px-3 py-1.5 rounded-full border border-[#86e6d8]/50"
                     >
-                      <span className="text-xs font-bold tracking-wider text-foreground">TRENDSETTER</span>
-                      <Zap className="h-3 w-3 text-neon-cyan" />
+                      <span className="text-xs font-bold tracking-wider text-[#f4f8f6]">TRENDSETTER</span>
+                      <Zap className="h-3 w-3 text-[#86e6d8]" />
                     </motion.div>
                     <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
                       <motion.div 
                         initial={{ scale: 0.5, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
-                        className="text-[7rem] md:text-[10rem] font-black leading-none neon-text-glow text-neon-pink"
+                        className="text-[7rem] md:text-[10rem] font-black leading-none drop-shadow-[0_0_15px_rgba(134,230,216,0.6)] text-[#86e6d8]"
                       >
                         {rating.rating}<span className="text-4xl md:text-6xl">/10</span>
                       </motion.div>
                     </div>
                   </>
                 )}
-                <img src={imageUrl} alt="Uploaded outfit" className="w-full max-h-[600px] object-contain bg-black/40" referrerPolicy="no-referrer" />
+                <img src={imageUrl} alt="Uploaded outfit" className="w-full max-h-[600px] object-contain bg-black" referrerPolicy="no-referrer" />
               </motion.div>
             )}
 
@@ -234,17 +275,17 @@ const Home = () => {
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-gradient-to-r from-purple-500/10 to-pink-500/10 p-4 rounded-lg border border-purple-300/20"
+                className="bg-[#111c1d] p-4 rounded-lg border border-[#29484b]"
               >
                 <div className="flex items-center justify-center gap-2 mb-4">
-                  <span className="text-purple-300 text-sm font-medium">Your Fit</span>
-                  <Sparkles className="h-4 w-4 text-pink-400" />
-                  <span className="text-pink-300 text-sm font-medium">Elevated Fit</span>
+                  <span className="text-[#879493] text-sm font-medium">Your Fit</span>
+                  <Sparkles className="h-4 w-4 text-[#86e6d8]" />
+                  <span className="text-[#86e6d8] text-sm font-medium">Elevated Fit</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="relative rounded-lg overflow-hidden bg-black/40">
-                    <div className="absolute top-2 left-2 z-10 bg-black/60 px-3 py-1 rounded-full">
-                      <span className="text-white text-xs font-semibold">BEFORE</span>
+                  <div className="relative rounded-lg overflow-hidden bg-black">
+                    <div className="absolute top-2 left-2 z-10 bg-[#0b1213]/80 px-3 py-1 rounded-full border border-[#29484b]">
+                      <span className="text-[#879493] text-xs font-semibold">BEFORE</span>
                     </div>
                     <img 
                       src={imageUrl} 
@@ -253,9 +294,9 @@ const Home = () => {
                       referrerPolicy="no-referrer"
                     />
                   </div>
-                  <div className="relative rounded-lg overflow-hidden bg-black/40">
-                    <div className="absolute top-2 left-2 z-10 bg-gradient-to-r from-purple-500 to-pink-500 px-3 py-1 rounded-full">
-                      <span className="text-white text-xs font-semibold">AFTER ✨</span>
+                  <div className="relative rounded-lg overflow-hidden bg-black">
+                    <div className="absolute top-2 left-2 z-10 bg-[#86e6d8] px-3 py-1 rounded-full">
+                      <span className="text-[#060b0c] text-xs font-bold">AFTER ✨</span>
                     </div>
                     <img 
                       src={rating.improvedImageUrl} 
@@ -275,25 +316,49 @@ const Home = () => {
                 transition={{ duration: 0.6, delay: 0.3 }}
                 className="space-y-4"
               >
-                <div className="neon-card p-6 rounded-2xl">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Sparkles className="h-4 w-4 text-neon-pink" />
-                    <h3 className="text-sm font-bold uppercase tracking-widest text-neon-pink">AI Drip Verdict</h3>
+                <div className="bg-[#111c1d] p-6 rounded-2xl border border-[#29484b]">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-[#86e6d8]" />
+                      <h3 className="text-sm font-bold uppercase tracking-widest text-[#86e6d8]">AI Drip Verdict</h3>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleSpeak(`${rating.feedback} ${rating.ratingExplanation || ""}`)}
+                      className={`h-8 px-3 text-xs rounded-full gap-2 transition-all cursor-pointer ${
+                        isSpeaking
+                          ? "bg-[#86e6d8] text-[#060b0c] animate-pulse shadow-[0_0_10px_rgba(134,230,216,0.5)]"
+                          : "text-[#879493] hover:text-[#f4f8f6] hover:bg-[#29484b]/50"
+                      }`}
+                    >
+                      {isSpeaking ? (
+                        <>
+                          <Radio className="h-3.5 w-3.5 animate-spin" />
+                          <span>Stop</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-3.5 w-3.5 text-[#86e6d8]" />
+                          <span>Listen</span>
+                        </>
+                      )}
+                    </Button>
                   </div>
-                  <p className="text-foreground text-lg leading-relaxed font-bold uppercase mb-4">{rating.feedback}</p>
+                  <p className="text-[#f4f8f6] text-lg leading-relaxed font-bold uppercase mb-4">{rating.feedback}</p>
 
                   {rating.ratingExplanation && (
                     <motion.div 
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.4 }}
-                      className="bg-white/5 p-4 rounded-lg border border-white/10 mb-4"
+                      className="bg-[#0b1213] p-4 rounded-lg border border-[#29484b] mb-4"
                     >
-                      <h4 className="text-white font-semibold mb-2 flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-purple-300" />
+                      <h4 className="text-[#f4f8f6] font-semibold mb-2 flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-[#86e6d8]" />
                         Why this rating?
                       </h4>
-                      <p className="text-purple-100 text-sm leading-relaxed">{rating.ratingExplanation}</p>
+                      <p className="text-[#879493] text-sm leading-relaxed">{rating.ratingExplanation}</p>
                     </motion.div>
                   )}
                   
@@ -331,9 +396,9 @@ const Home = () => {
                   )}
                   
                   {rating.suggestions && rating.suggestions.length > 0 && (
-                    <div className="mt-4 pt-4 border-t border-purple-300/30">
-                      <h4 className="text-white font-semibold mb-3 flex items-center gap-2">
-                        <Sparkles className="h-4 w-4" />
+                    <div className="mt-4 pt-4 border-t border-[#29484b]">
+                      <h4 className="text-[#f4f8f6] font-semibold mb-3 flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-[#86e6d8]" />
                         {rating.noWardrobeMatch ? "No matching items in your wardrobe. Try these:" : "How to Elevate:"}
                       </h4>
                       <div className="space-y-3">
@@ -348,7 +413,7 @@ const Home = () => {
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ delay: 0.5 + index * 0.1 }}
-                              className="bg-white/5 rounded-lg p-3 flex gap-3 items-start"
+                              className="bg-[#0b1213] rounded-lg p-3 flex gap-3 items-start border border-[#29484b]"
                             >
                               {wardrobeItem && (
                                 <img 
@@ -359,13 +424,13 @@ const Home = () => {
                                 />
                               )}
                               <div className="flex-1">
-                                <p className="text-purple-100">{suggestionText}</p>
+                                <p className="text-[#f4f8f6]">{suggestionText}</p>
                                 {buyLink && (
                                   <a 
                                     href={buyLink} 
                                     target="_blank" 
                                     rel="noopener noreferrer"
-                                    className="text-pink-400 text-sm mt-1 inline-flex items-center hover:underline"
+                                    className="text-[#86e6d8] text-sm mt-1 inline-flex items-center hover:underline"
                                   >
                                     Shop now →
                                   </a>
@@ -379,10 +444,9 @@ const Home = () => {
                   )}
                 </div>
 
-
                 <Button
                   onClick={() => navigate("/fashion-buddy")}
-                  className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                  className="w-full bg-[#86e6d8] text-[#060b0c] hover:bg-[#61d6c7] py-6 font-bold"
                 >
                   Ask Fashion Buddy <Sparkles className="ml-2 h-4 w-4" />
                 </Button>

@@ -89,8 +89,9 @@ const WardrobeIntelligence = () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
 
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL || "";
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/wardrobe-intelligence`,
+        `${baseUrl}/functions/v1/wardrobe-intelligence`,
         {
           method: "POST",
           headers: {

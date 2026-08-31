@@ -38,8 +38,9 @@ const AddItemForm = ({ onItemAdded, countryCode }: AddItemFormProps) => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL || "";
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-wardrobe`,
+        `${baseUrl}/functions/v1/analyze-wardrobe`,
         {
           method: 'POST',
           headers: {

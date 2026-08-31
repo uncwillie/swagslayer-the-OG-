@@ -55,7 +55,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               </p>
             </div>
 
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <div className="bg-muted p-4 rounded-lg text-left text-xs overflow-auto max-h-40">
                 <p className="font-mono text-destructive">
                   {this.state.error.message}

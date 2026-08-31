@@ -137,78 +137,78 @@ const OutfitGenerator = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6">
+    <div className="flex-1 w-full min-h-[calc(100vh-80px)] bg-[#060b0c] text-[#f4f8f6] p-4 md:p-6">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold text-primary mb-2 flex items-center justify-center gap-3">
-            <Wand2 className="h-10 w-10" /> Outfit Generator
+          <h1 className="text-4xl md:text-5xl font-bold text-[#f4f8f6] mb-2 flex items-center justify-center gap-3">
+            <Wand2 className="h-10 w-10 text-[#86e6d8]" /> Outfit Generator
           </h1>
-          <p className="text-muted-foreground text-lg">Pick a vibe, event, or describe your dream fit</p>
+          <p className="text-[#879493] text-lg">Pick a vibe, event, or describe your dream fit</p>
         </div>
 
         {weather && (
-          <Card className="bg-card border-border p-4 mb-6 flex items-center gap-4">
-            <div className="flex items-center gap-2 text-primary">{getWeatherIcon()}<ThermometerSun className="h-5 w-5" /></div>
+          <Card className="bg-[#0b1213] border-[#29484b] p-4 mb-6 flex items-center gap-4">
+            <div className="flex items-center gap-2 text-[#86e6d8]">{getWeatherIcon()}<ThermometerSun className="h-5 w-5" /></div>
             <div>
-              <p className="text-foreground font-semibold">{weather.city} — {weather.temp}°C, {weather.description}</p>
-              <p className="text-muted-foreground text-sm">Feels like {weather.feels_like}°C • Humidity {weather.humidity}%</p>
+              <p className="text-[#f4f8f6] font-semibold">{weather.city} — {weather.temp}°C, {weather.description}</p>
+              <p className="text-[#879493] text-sm">Feels like {weather.feels_like}°C • Humidity {weather.humidity}%</p>
             </div>
           </Card>
         )}
 
         {/* Three Input Outlets */}
-        <Card className="bg-card border-border p-4 md:p-6 mb-6 space-y-5">
+        <Card className="bg-[#0b1213] border-[#29484b] p-4 md:p-6 mb-6 space-y-6 shadow-2xl">
           {/* Vibe */}
           <div>
-            <label className="text-sm font-bold text-foreground mb-2 block flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" /> 1. Vibe
+            <label className="text-sm font-bold text-[#f4f8f6] mb-3 block flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#86e6d8]" /> 1. Vibe
             </label>
-            <div className="flex flex-wrap gap-2 mb-2">
+            <div className="flex flex-wrap gap-2 mb-3">
               {VIBE_PRESETS.map((v) => (
                 <button key={v} onClick={() => setVibe(vibe === v ? "" : v)}
-                  className={`px-3 py-1 rounded-full text-sm font-medium border transition ${
-                    vibe === v ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-foreground border-border hover:border-primary"
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                    vibe === v ? "bg-[#86e6d8] text-[#060b0c] border-[#86e6d8]" : "bg-[#111c1d] text-[#f4f8f6] border-[#29484b] hover:border-[#86e6d8]"
                   }`}>{v}</button>
               ))}
             </div>
-            <Input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder="Or type your own vibe..." className="bg-muted" />
+            <Input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder="Or type your own vibe..." className="bg-[#111c1d] border-[#29484b] text-white focus-visible:ring-[#86e6d8] focus-visible:border-[#86e6d8] placeholder:text-[#879493] py-5" />
           </div>
 
           {/* Event */}
           <div>
-            <label className="text-sm font-bold text-foreground mb-2 block flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-primary" /> 2. Event / Occasion
+            <label className="text-sm font-bold text-[#f4f8f6] mb-3 block flex items-center gap-2">
+              <ShoppingBag className="h-4 w-4 text-[#86e6d8]" /> 2. Event / Occasion
             </label>
-            <div className="flex flex-wrap gap-2 mb-2">
+            <div className="flex flex-wrap gap-2 mb-3">
               {EVENT_PRESETS.map((e) => (
                 <button key={e} onClick={() => setEvent(event === e ? "" : e)}
-                  className={`px-3 py-1 rounded-full text-sm font-medium border transition ${
-                    event === e ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-foreground border-border hover:border-primary"
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                    event === e ? "bg-[#86e6d8] text-[#060b0c] border-[#86e6d8]" : "bg-[#111c1d] text-[#f4f8f6] border-[#29484b] hover:border-[#86e6d8]"
                   }`}>{e}</button>
               ))}
             </div>
-            <Input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Or type the event..." className="bg-muted" />
+            <Input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Or type the event..." className="bg-[#111c1d] border-[#29484b] text-white focus-visible:ring-[#86e6d8] focus-visible:border-[#86e6d8] placeholder:text-[#879493] py-5" />
           </div>
 
           {/* Custom description */}
           <div>
-            <label className="text-sm font-bold text-foreground mb-2 block flex items-center gap-2">
-              <Wand2 className="h-4 w-4 text-primary" /> 3. Describe in Detail (optional)
+            <label className="text-sm font-bold text-[#f4f8f6] mb-3 block flex items-center gap-2">
+              <Wand2 className="h-4 w-4 text-[#86e6d8]" /> 3. Describe in Detail (optional)
             </label>
             <Textarea
               value={customDescription}
               onChange={(e) => setCustomDescription(e.target.value)}
               placeholder="e.g., I want a beige two-piece linen set with white sneakers, gold chain, and a small cross-body bag for a beach brunch..."
               rows={3}
-              className="bg-muted"
+              className="bg-[#111c1d] border-[#29484b] text-white focus-visible:ring-[#86e6d8] focus-visible:border-[#86e6d8] placeholder:text-[#879493] resize-none"
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">Fill any one — or combine all three for the best results.</p>
+          <p className="text-xs text-[#879493]">Fill any one — or combine all three for the best results.</p>
 
           <Button onClick={() => callGenerate("wardrobe")} disabled={generating}
-            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold">
-            <Sparkles className="mr-2 h-4 w-4" />
+            className="w-full bg-[#86e6d8] text-[#060b0c] hover:bg-[#61d6c7] py-6 text-base font-bold transition-all">
+            <Sparkles className="mr-2 h-5 w-5" />
             {generating ? "Cooking..." : "Generate Drip"}
           </Button>
         </Card>
@@ -247,14 +247,14 @@ const OutfitGenerator = () => {
         {/* Wardrobe outfits */}
         <div className="space-y-6">
           {outfits.map((outfit, index) => (
-            <Card key={index} className="bg-card border-border p-4 md:p-6">
+            <Card key={index} className="bg-[#0b1213] border-[#29484b] p-4 md:p-6 shadow-xl">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl md:text-2xl font-bold text-primary">{outfit.name}</h3>
+                <h3 className="text-xl md:text-2xl font-bold text-[#f4f8f6]">{outfit.name}</h3>
                 <div className="flex items-center gap-2">
                   {outfit.vibe_score && (
-                    <span className="bg-secondary text-secondary-foreground px-3 py-1 rounded-full text-sm font-bold">{outfit.vibe_score}/100</span>
+                    <span className="bg-[#86e6d8]/10 text-[#86e6d8] px-3 py-1 rounded-full text-sm font-bold border border-[#86e6d8]/30">{outfit.vibe_score}/100</span>
                   )}
-                  <Button variant="ghost" size="icon" onClick={() => handleShare(outfit)} className="text-muted-foreground hover:text-primary">
+                  <Button variant="ghost" size="icon" onClick={() => handleShare(outfit)} className="text-[#879493] hover:text-[#86e6d8]">
                     <Share2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -264,40 +264,40 @@ const OutfitGenerator = () => {
                   const item = getItemById(itemId);
                   if (!item) return null;
                   return (
-                    <div key={itemId} className="rounded-lg overflow-hidden bg-muted">
+                    <div key={itemId} className="rounded-lg overflow-hidden bg-[#111c1d] border border-[#29484b]">
                       <img src={item.image_url} alt={item.item_type} className="w-full aspect-square object-cover" referrerPolicy="no-referrer" />
                       <div className="p-2 text-center">
-                        <p className="text-foreground font-semibold text-sm">{item.item_type}</p>
-                        {item.color && <p className="text-muted-foreground text-xs">{item.color}</p>}
+                        <p className="text-[#f4f8f6] font-semibold text-sm">{item.item_type}</p>
+                        {item.color && <p className="text-[#879493] text-xs">{item.color}</p>}
                       </div>
                     </div>
                   );
                 })}
               </div>
               {outfit.weather_note && (
-                <div className="bg-primary/10 border border-primary/20 p-3 rounded-lg mb-3">
-                  <p className="text-primary text-sm font-semibold flex items-center gap-2">{getWeatherIcon()} Weather Match</p>
-                  <p className="text-foreground text-sm mt-1">{outfit.weather_note}</p>
+                <div className="bg-[#86e6d8]/10 border border-[#86e6d8]/20 p-3 rounded-lg mb-3">
+                  <p className="text-[#86e6d8] text-sm font-semibold flex items-center gap-2">{getWeatherIcon()} Weather Match</p>
+                  <p className="text-[#f4f8f6] text-sm mt-1">{outfit.weather_note}</p>
                 </div>
               )}
-              <div className="bg-secondary/20 border border-secondary/30 p-3 rounded-lg">
-                <p className="text-secondary font-semibold mb-1 text-sm">💡 Styling Tips</p>
-                <p className="text-foreground text-sm">{outfit.tips}</p>
+              <div className="bg-[#111c1d] border border-[#29484b] p-3 rounded-lg">
+                <p className="text-[#86e6d8] font-semibold mb-1 text-sm">💡 Styling Tips</p>
+                <p className="text-[#f4f8f6] text-sm">{outfit.tips}</p>
               </div>
 
               {/* End-product visual preview */}
               <div className="mt-4">
                 {previews[`w-${index}`] ? (
-                  <div className="rounded-lg overflow-hidden border border-primary/30">
+                  <div className="rounded-lg overflow-hidden border border-[#86e6d8]/30">
                     <img src={previews[`w-${index}`]} alt={`${outfit.name} preview`} className="w-full object-cover" referrerPolicy="no-referrer" />
-                    <p className="text-xs text-muted-foreground p-2 text-center bg-muted/40">AI-generated visual of the end look</p>
+                    <p className="text-xs text-[#879493] p-2 text-center bg-[#111c1d]">AI-generated visual of the end look</p>
                   </div>
                 ) : (
                   <Button
                     onClick={() => visualize(`w-${index}`, outfit.preview_prompt)}
                     disabled={!outfit.preview_prompt || previewLoading[`w-${index}`]}
                     variant="outline"
-                    className="w-full border-primary/40 text-primary hover:bg-primary/10"
+                    className="w-full bg-[#111c1d] border-[#29484b] text-[#86e6d8] hover:bg-[#86e6d8]/10 hover:border-[#86e6d8]/50"
                   >
                     {previewLoading[`w-${index}`] ? (
                       <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Visualizing the look...</>

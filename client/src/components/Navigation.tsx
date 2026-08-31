@@ -1,328 +1,112 @@
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { 
-  Camera, 
-  Shirt, 
-  Wand2, 
-  TrendingUp, 
-  Newspaper, 
-  Calendar, 
-  Brain, 
-  MessageCircle, 
-  Menu, 
-  X,
-  ChevronDown,
-  Sparkles
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/contexts/AuthContext";
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import heroImage from '../assets/images/swagslayer_hero_confused_to_confident.png';
 
-const Navigation = () => {
+export default function Navigation() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, signOut } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({
+    outfits: false,
+    wardrobe: false,
+    trends: false,
+  });
 
-  if (location.pathname === "/auth") return null;
-
-  const scrollToSection = (id: string) => {
-    if (location.pathname !== "/") {
-      navigate(`/#${id}`);
-      return;
-    }
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+  const toggleDropdown = (key: string) => {
+    setOpenDropdowns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const outfitTools = [
-    { path: "/rate-swag", icon: Camera, label: "Outfit Rating (AI Scan)" },
-    { path: "/outfit-generator", icon: Wand2, label: "Outfit Generator" },
-  ];
-
-  const wardrobeTools = [
-    { path: "/wardrobe-intelligence", icon: Brain, label: "Wardrobe IQ" },
-    { path: "/wardrobe", icon: Shirt, label: "Digital Wardrobe" },
-    { path: "/swag-calendar", icon: Calendar, label: "Swag Calendar" },
-  ];
-
-  const trendTools = [
-    { path: "/trend-explorer", icon: TrendingUp, label: "Trend Analyzer" },
-    { path: "/trend-news", icon: Newspaper, label: "Trend News" },
-  ];
+  const isPathActive = (path: string) => location.pathname === path;
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl bg-black/80 border-b border-white/15 shadow-[0_4px_24px_rgba(0,0,0,0.8)] transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
-        {/* Logo */}
-        <div 
-          className="flex items-center gap-2.5 cursor-pointer group" 
-          onClick={() => navigate("/")}
-        >
-          <div className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center font-serif font-bold text-sm shadow-[0_0_12px_rgba(255,255,255,0.4)]">
-            👑
-          </div>
-          <span className="font-serif text-2xl sm:text-3xl font-normal text-white tracking-tight group-hover:opacity-90 transition-opacity drop-shadow-[0_2px_8px_rgba(0,0,0,1)]">
-            SwagSlayer<sup className="text-xs font-sans tracking-normal font-light ml-0.5 opacity-80">®</sup>
-          </span>
-        </div>
+    <>
+      <aside className={`sidebar ${menuOpen ? 'mobile-open' : ''}`} aria-label="Primary navigation">
+        <Link className="brand" to="/home" aria-label="SwagSlayer home">SwagSlayer<sup>®</sup></Link>
+        <nav className="nav">
+          <Link className={`nav-link ${isPathActive('/home') ? 'active' : ''}`} to="/home">
+            <svg className="nav-icon" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></svg>
+            <span>Home</span>
+          </Link>
 
-        {/* Desktop Navigation Links - Organized into Categories */}
-        <div className="hidden lg:flex items-center gap-6">
           {/* Outfits Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white transition-colors cursor-pointer outline-none">
-                <Wand2 className="h-4 w-4 text-white/60" />
+          <div className="nav-group">
+            <button 
+              className="nav-link w-full text-left flex items-center justify-between" 
+              onClick={() => toggleDropdown('outfits')}
+            >
+              <div className="flex items-center gap-[14px]">
+                <svg className="nav-icon" viewBox="0 0 24 24"><path d="M8 4a4 4 0 0 0 8 0"/><path d="M6 7h12l3 3-4 3v7H7v-7l-4-3 3-3Z"/></svg>
                 <span>Outfits</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56 bg-black/95 backdrop-blur-xl border border-white/15 text-white p-1.5 shadow-2xl">
-              <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/40">
-                Outfits
               </div>
-              {outfitTools.map((tool) => (
-                <DropdownMenuItem 
-                  key={tool.path}
-                  onClick={() => navigate(tool.path)}
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm cursor-pointer rounded-md focus:bg-white/10 focus:text-white text-white/80 hover:text-white"
-                >
-                  <tool.icon className="h-4 w-4 text-white/70" />
-                  <span>{tool.label}</span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {/* Wardrobe Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white transition-colors cursor-pointer outline-none">
-                <Shirt className="h-4 w-4 text-white/60" />
-                <span>Wardrobe</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56 bg-black/95 backdrop-blur-xl border border-white/15 text-white p-1.5 shadow-2xl">
-              <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/40">
-                Wardrobe
-              </div>
-              {wardrobeTools.map((tool) => (
-                <DropdownMenuItem 
-                  key={tool.path}
-                  onClick={() => navigate(tool.path)}
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm cursor-pointer rounded-md focus:bg-white/10 focus:text-white text-white/80 hover:text-white"
-                >
-                  <tool.icon className="h-4 w-4 text-white/70" />
-                  <span>{tool.label}</span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {/* Trends Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white transition-colors cursor-pointer outline-none">
-                <TrendingUp className="h-4 w-4 text-white/60" />
-                <span>Trends</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56 bg-black/95 backdrop-blur-xl border border-white/15 text-white p-1.5 shadow-2xl">
-              <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/40">
-                Trends
-              </div>
-              {trendTools.map((tool) => (
-                <DropdownMenuItem 
-                  key={tool.path}
-                  onClick={() => navigate(tool.path)}
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm cursor-pointer rounded-md focus:bg-white/10 focus:text-white text-white/80 hover:text-white"
-                >
-                  <tool.icon className="h-4 w-4 text-white/70" />
-                  <span>{tool.label}</span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {/* Separate Dedicated Link: Swag Calendar */}
-          <button
-            onClick={() => navigate("/swag-calendar")}
-            className="flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white transition-colors cursor-pointer"
-          >
-            <Calendar className="h-4 w-4 text-purple-400" />
-            <span>Swag Calendar</span>
-          </button>
-
-          {/* Dedicated AI Assistant Link: AI Style Buddy */}
-          <button
-            onClick={() => navigate("/fashion-buddy")}
-            className="group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-purple-500/20 to-pink-500/20 border border-purple-400/30 hover:border-purple-400/60 text-white text-sm font-medium transition-all duration-300 hover:scale-105 cursor-pointer"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-pink-400 group-hover:rotate-12 transition-transform" />
-            <span>AI Style Buddy</span>
-          </button>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="hidden md:flex items-center gap-3">
-          {user ? (
-            <Button
-              variant="ghost"
-              onClick={async () => {
-                await signOut();
-                navigate("/");
-              }}
-              className="text-white/80 hover:text-white hover:bg-white/10 text-sm font-medium px-4 py-2 rounded-full transition-all cursor-pointer"
-            >
-              Log Out
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="ghost"
-                onClick={() => navigate("/auth")}
-                className="text-white/80 hover:text-white hover:bg-white/10 text-sm font-medium px-4 py-2 rounded-full transition-all cursor-pointer"
-              >
-                Log In
-              </Button>
-              <Button
-                onClick={() => navigate("/auth")}
-                className="bg-white hover:bg-white/90 text-black font-medium text-sm px-5 py-2.5 rounded-full transition-all duration-300 hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.25)] cursor-pointer"
-              >
-                Sign Up
-              </Button>
-            </>
-          )}
-        </div>
-
-        {/* Mobile Menu Toggle */}
-        <button
-          className="lg:hidden p-2.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle navigation menu"
-        >
-          {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
-      </div>
-
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-black/95 backdrop-blur-2xl px-4 sm:px-6 py-5 space-y-5 max-h-[85vh] overflow-y-auto">
-          {/* Outfits Category */}
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-white/40 font-semibold">Outfits</p>
-            <div className="grid grid-cols-1 gap-1">
-              {outfitTools.map((tool) => (
-                <button
-                  key={tool.path}
-                  onClick={() => { navigate(tool.path); setMobileMenuOpen(false); }}
-                  className="flex items-center gap-3 py-2 px-3 text-sm text-white/80 hover:text-white hover:bg-white/5 rounded-lg text-left"
-                >
-                  <tool.icon className="h-4 w-4 text-white/60" />
-                  <span>{tool.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Wardrobe Category */}
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-white/40 font-semibold">Wardrobe</p>
-            <div className="grid grid-cols-1 gap-1">
-              {wardrobeTools.map((tool) => (
-                <button
-                  key={tool.path}
-                  onClick={() => { navigate(tool.path); setMobileMenuOpen(false); }}
-                  className="flex items-center gap-3 py-2 px-3 text-sm text-white/80 hover:text-white hover:bg-white/5 rounded-lg text-left"
-                >
-                  <tool.icon className="h-4 w-4 text-white/60" />
-                  <span>{tool.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Trends Category */}
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-white/40 font-semibold">Trends</p>
-            <div className="grid grid-cols-1 gap-1">
-              {trendTools.map((tool) => (
-                <button
-                  key={tool.path}
-                  onClick={() => { navigate(tool.path); setMobileMenuOpen(false); }}
-                  className="flex items-center gap-3 py-2 px-3 text-sm text-white/80 hover:text-white hover:bg-white/5 rounded-lg text-left"
-                >
-                  <tool.icon className="h-4 w-4 text-white/60" />
-                  <span>{tool.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Dedicated Quick Access */}
-          <div className="space-y-2 pt-3 border-t border-white/10">
-            <p className="text-xs uppercase tracking-widest text-white/40 font-semibold">AI Assistant & Calendar</p>
-            <button
-              onClick={() => { navigate("/swag-calendar"); setMobileMenuOpen(false); }}
-              className="w-full flex items-center gap-3 py-2.5 px-3 text-sm text-white hover:bg-white/10 rounded-lg text-left border border-purple-500/30"
-            >
-              <Calendar className="h-4 w-4 text-purple-400" />
-              <span className="font-medium">Swag Calendar</span>
+              <svg className={`w-4 h-4 transition-transform ${openDropdowns.outfits ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
-            <button
-              onClick={() => { navigate("/fashion-buddy"); setMobileMenuOpen(false); }}
-              className="w-full flex items-center gap-3 py-2.5 px-3 text-sm text-white hover:bg-white/10 rounded-lg text-left bg-gradient-to-r from-purple-500/20 to-pink-500/20 border border-pink-500/30"
-            >
-              <Sparkles className="h-4 w-4 text-pink-400" />
-              <span className="font-medium">AI Style Buddy</span>
-            </button>
-          </div>
-
-          <div className="pt-4 flex flex-col gap-2.5 border-t border-white/10">
-            {user ? (
-              <Button
-                variant="outline"
-                onClick={async () => { 
-                  await signOut(); 
-                  setMobileMenuOpen(false); 
-                  navigate("/");
-                }}
-                className="w-full border-white/20 text-white bg-white/5 hover:bg-white/10 font-medium py-3 rounded-full text-base"
-              >
-                Log Out
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => { navigate("/auth"); setMobileMenuOpen(false); }}
-                  className="w-full border-white/20 text-white bg-white/5 hover:bg-white/10 font-medium py-3 rounded-full text-base"
-                >
-                  Log In
-                </Button>
-                <Button
-                  onClick={() => { navigate("/auth"); setMobileMenuOpen(false); }}
-                  className="w-full bg-white hover:bg-white/90 text-black font-medium py-3 rounded-full text-base shadow-xl"
-                >
-                  Sign Up
-                </Button>
-              </>
+            {openDropdowns.outfits && (
+              <div className="flex flex-col ml-[39px] mt-1 gap-1">
+                <Link className={`sub-nav-link ${isPathActive('/rate-swag') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/rate-swag">Rate Swag</Link>
+                <Link className={`sub-nav-link ${isPathActive('/outfit-generator') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/outfit-generator">Outfit Generator</Link>
+              </div>
             )}
           </div>
-        </div>
-      )}
-    </nav>
-  );
-};
 
-export default Navigation;
+          {/* Wardrobe Dropdown */}
+          <div className="nav-group">
+            <button 
+              className="nav-link w-full text-left flex items-center justify-between" 
+              onClick={() => toggleDropdown('wardrobe')}
+            >
+              <div className="flex items-center gap-[14px]">
+                <svg className="nav-icon" viewBox="0 0 24 24"><path d="M6 8h12l2 3v9H4v-9Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2M4 12h16"/></svg>
+                <span>Wardrobe</span>
+              </div>
+              <svg className={`w-4 h-4 transition-transform ${openDropdowns.wardrobe ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            {openDropdowns.wardrobe && (
+              <div className="flex flex-col ml-[39px] mt-1 gap-1">
+                <Link className={`sub-nav-link ${isPathActive('/wardrobe') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/wardrobe">My Wardrobe</Link>
+                <Link className={`sub-nav-link ${isPathActive('/swag-calendar') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/swag-calendar">Swag Calendar</Link>
+                <Link className={`sub-nav-link ${isPathActive('/wardrobe-intelligence') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/wardrobe-intelligence">Intelligence</Link>
+              </div>
+            )}
+          </div>
+
+          {/* Trends Dropdown */}
+          <div className="nav-group">
+            <button 
+              className="nav-link w-full text-left flex items-center justify-between" 
+              onClick={() => toggleDropdown('trends')}
+            >
+              <div className="flex items-center gap-[14px]">
+                <svg className="nav-icon" viewBox="0 0 24 24"><path d="m4 17 5-5 3 3 7-8"/><path d="M15 7h4v4"/></svg>
+                <span>Trends</span>
+              </div>
+              <svg className={`w-4 h-4 transition-transform ${openDropdowns.trends ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            {openDropdowns.trends && (
+              <div className="flex flex-col ml-[39px] mt-1 gap-1">
+                <Link className={`sub-nav-link ${isPathActive('/trend-explorer') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/trend-explorer">Trend Explorer</Link>
+                <Link className={`sub-nav-link ${isPathActive('/trend-news') ? 'text-teal-400' : 'text-[#879493]'} hover:text-white py-1.5 px-2 text-[13px]`} to="/trend-news">Trend News</Link>
+              </div>
+            )}
+          </div>
+
+          <Link className={`nav-link ${isPathActive('/fashion-buddy') ? 'active' : ''}`} to="/fashion-buddy">
+            <svg className="nav-icon" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>AI Buddy</span>
+          </Link>
+        </nav>
+        <div className="profile">
+          <img className="avatar" src={heroImage} alt="Alex profile" />
+          <div className="profile-copy"><div className="profile-name">Alex</div><div className="profile-sub">View profile</div></div>
+          <button className="profile-toggle" aria-label="Open profile menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+      </aside>
+      
+      {/* Mobile Topbar */}
+      <div className="mobile-bar lg:hidden px-4 pt-4 pb-2">
+        <Link className="mobile-brand" to="/home">SwagSlayer</Link>
+        <button className="mobile-menu" aria-label="Open navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </>
+  );
+}
